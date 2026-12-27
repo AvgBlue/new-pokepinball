@@ -74,6 +74,18 @@ class Wrap(unittest.TestCase):
             self.assertNotEqual(r.returncode, 0)
             self.assertIn('defines A', r.stderr)
 
+    def test_header_leaves_alone_what_a_source_owns(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source, header = os.path.join(folder, 'a.c'), os.path.join(folder, 'wrap.h')
+            with open(source, 'w') as f:
+                f.write('void A(void) {}\nvoid B(void) {}\n')
+            run = lambda *own: subprocess.run([sys.executable, macho_wrap.__file__, '--wrap', 'A B', *own, '--header',
+                                               header, source], capture_output=True, text=True)
+            self.assertIn('defines B', run('--own', f'A={source}').stderr)
+            self.assertEqual(run('--own', f'A={source}', '--own', f'B={source}').returncode, 0)
+            with open(header) as f:
+                self.assertIn('#ifndef NX_OWN_A\n#pragma redefine_extname A ___wrap_A\n#endif\n', f.read())
+
 
 class Ram(unittest.TestCase):
     def test_every_section_has_its_bounds(self):

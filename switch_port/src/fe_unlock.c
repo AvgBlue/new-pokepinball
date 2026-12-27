@@ -238,7 +238,7 @@ static void DrawUi(bool room)
 {
     int kind = S.kinds[S.now], item = S.items[S.now];
     bool land = gFeUi.land, reduced = Reduced();
-    float w = gFeUi.w, h = gFeUi.h, t = S.t;
+    float w = gFeUi.w, h = gFeUi.h, t = S.t, first = -gFeUi.above;
     float badgeY = land ? 130 : 210, nameY = land ? h - 290 : h - 470, goalY = nameY + (land ? 92 : 104);
     float irisX = w / 2, irisY = land ? h * .45f : h * .42f;
     float burst = reduced ? FeUi_Tw(t, 0, .3f) : FeUi_Tw(t, T_BURST, .45f);
@@ -249,14 +249,14 @@ static void DrawUi(bool room)
     {
         /* No room to show: the menus' night blue. */
         FeCol top = FE_HEX(0x1c2a5c, 1), bottom = FE_HEX(0x070b1c, 1);
-        FeUi_Quad4(0, 0, w, 0, w, h, 0, h, top, top, bottom, bottom);
+        FeUi_Quad4(0, first, w, first, w, h + gFeUi.below, 0, h + gFeUi.below, top, top, bottom, bottom);
         FeUi_Flush(FE_ID, 1);
     }
     /* Darker at the top and the bottom, for the words. */
-    FeUi_Quad4(0, 0, w, 0, w, land ? 300 : 420, 0, land ? 300 : 420, shade, shade, clear, clear);
+    FeUi_Quad4(0, first, w, first, w, land ? 300 : 420, 0, land ? 300 : 420, shade, shade, clear, clear);
     FeUi_Quad4(0, h * (land ? .45f : .55f), w, h * (land ? .45f : .55f), w, h * (land ? .7f : .72f), 0,
                h * (land ? .7f : .72f), clear, clear, shade, shade);
-    FeUi_Rect(0, h * (land ? .7f : .72f), w, h * (land ? .3f : .28f) + 1, shade);
+    FeUi_Rect(0, h * (land ? .7f : .72f), w, h * (land ? .3f : .28f) + 1 + gFeUi.below, shade);
     FeUi_Flush(FE_ID, FeUi_Tw(t, reduced ? 0 : T_BURST, .4f));
 
     /* The light behind the badge. */
@@ -352,14 +352,14 @@ static void DrawUi(bool room)
     }
     else if (t < .3f)
     {
-        FeUi_Rect(0, 0, w, h, FE_HEX(0x000000, 1 - t / .3f));
+        FeUi_Rect(0, first, w, h + gFeUi.below - first, FE_HEX(0x000000, 1 - t / .3f));
         FeUi_Flush(FE_ID, 1);
     }
 }
 
 void FeUnlock_Draw(NxGfxTexture *out, int width, int height)
 {
-    float unit = fminf((float)width, (float)height) / 1080.0f, t;
+    float unit = fminf((float)width, (float)height) / 1080.0f, t, h;
     bool room;
     int kind, item;
 
@@ -367,6 +367,7 @@ void FeUnlock_Draw(NxGfxTexture *out, int width, int height)
         return;
     t = S.frame++ / 60.0f;
     S.unit = unit;
+    h = FeUi_SafeHeight(height, unit);
     {
         /* The room, made over the first frames (or none: no room.pack, or
          * too long to make). */
@@ -386,9 +387,9 @@ void FeUnlock_Draw(NxGfxTexture *out, int width, int height)
     if (!S.open)
     {
         /* (The last frame: black, as the game's own screens start from.) */
-        FeDraw_BeginOn(out, width, height, width / unit, height / unit);
-        FeUi_BeginFrame(width / unit, height / unit, unit, t, 0);
-        FeUi_Rect(0, 0, gFeUi.w, gFeUi.h, FE_HEX(0x000000, 1));
+        FeDraw_BeginOn(out, width, height, width / unit, h);
+        FeUi_BeginFrame(width / unit, h, unit, t, 0);
+        FeUi_Rect(0, -gFeUi.above, gFeUi.w, gFeUi.above + gFeUi.h + gFeUi.below, FE_HEX(0x000000, 1));
         FeUi_Flush(FE_ID, 1);
         return;
     }
@@ -399,22 +400,22 @@ void FeUnlock_Draw(NxGfxTexture *out, int width, int height)
         float intro = FeCollection_RoomIntro() + (GLIDE_FROM - FeCollection_RoomIntro()) * glide;
 
         FeCollection_DrawRoom(kind, item, S.t, intro, out);
-        FeDraw_BeginOver(out, width, height, width / unit, height / unit);
+        FeDraw_BeginOver(out, width, height, width / unit, h);
     }
     else
-        FeDraw_BeginOn(out, width, height, width / unit, height / unit);
-    FeUi_BeginFrame(width / unit, height / unit, unit, t, 0);
+        FeDraw_BeginOn(out, width, height, width / unit, h);
+    FeUi_BeginFrame(width / unit, h, unit, t, 0);
     if (S.t <= 0 && S.outT < 0)
     {
         /* Waiting for the room: black. */
-        FeUi_Rect(0, 0, gFeUi.w, gFeUi.h, FE_HEX(0x000000, 1));
+        FeUi_Rect(0, -gFeUi.above, gFeUi.w, gFeUi.above + gFeUi.h + gFeUi.below, FE_HEX(0x000000, 1));
         FeUi_Flush(FE_ID, 1);
         return;
     }
     DrawUi(room);
     if (S.outT >= 0)
     {
-        FeUi_Rect(0, 0, gFeUi.w, gFeUi.h, FE_HEX(0x000000, FeUi_Clamp01(S.outT / (Reduced() ? .2f : T_OUT))));
+        FeUi_Rect(0, -gFeUi.above, gFeUi.w, gFeUi.above + gFeUi.h + gFeUi.below, FE_HEX(0x000000, FeUi_Clamp01(S.outT / (Reduced() ? .2f : T_OUT))));
         FeUi_Flush(FE_ID, 1);
     }
 }

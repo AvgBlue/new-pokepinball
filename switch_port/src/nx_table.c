@@ -664,6 +664,42 @@ bool NxTable_Option(const char *key, int value)
     return true;
 }
 
+#ifdef NX_IOS
+/* What a game draws the first time in the middle of it, made ready as the app
+ * starts (NxGfx_Warm). From the log of a game with firstdraws=2. */
+static void WarmPrograms(void)
+{
+    /* On the scene, by blend. */
+    static const uint8_t kOpaque[] = {
+        NXG_PROG_TABLE, NXG_PROG_TABLE_PLAIN, NXG_PROG_TABLE_PLAIN_OPAQUE, NXG_PROG_TABLE_PLAIN_RUBY,
+        NXG_PROG_TABLE_PLAIN_RUBY_SMOOTH, NXG_PROG_TABLE_PLAIN_SAPPHIRE, NXG_PROG_TABLE_PLAIN_SAPPHIRE_SMOOTH,
+        NXG_PROG_TABLE_SOLID_RUBY, NXG_PROG_TABLE_SOLID_SAPPHIRE, NXG_PROG_TABLE_RAMP, NXG_PROG_TABLE_BALL,
+        NXG_PROG_TABLE_FLOOR, NXG_PROG_TABLE_FLOOR_RUBY, NXG_PROG_TABLE_FLOOR_SAPPHIRE, NXG_PROG_POKEMON,
+        NXG_PROG_POKEMON_OPAQUE, NXG_PROG_POKEMON_OUTLINE, NXG_PROG_FE_MODEL,
+    };
+    static const uint8_t kAlpha[] = {
+        NXG_PROG_TABLE, NXG_PROG_TABLE_PLAIN, NXG_PROG_TABLE_UNLIT, NXG_PROG_TABLE_BALL, NXG_PROG_POKEMON,
+        NXG_PROG_POKEMON_SHADOW, NXG_PROG_DISPLAY, NXG_PROG_LED,
+    };
+    uint64_t start = NxPlatform_Micros();
+
+    for (unsigned i = 0; i < sizeof(kOpaque); i++)
+        NxGfx_Warm(kOpaque[i], &kMeshLayout, NXG_BLEND_NONE, 15, true, true);
+    for (unsigned i = 0; i < sizeof(kAlpha); i++)
+        NxGfx_Warm(kAlpha[i], &kMeshLayout, NXG_BLEND_ALPHA, 15, true, true);
+    NxGfx_Warm(NXG_PROG_TRAIL, &kMeshLayout, NXG_BLEND_ADD_ALPHA, 15, true, true);
+    NxGfx_Warm(NXG_PROG_TABLE, &kMeshLayout, NXG_BLEND_ADD_ALPHA, 15, true, true);
+    NxGfx_Warm(NXG_PROG_TABLE_PLAIN, &kMeshLayout, NXG_BLEND_ADD_ALPHA, 15, true, true);
+    NxGfx_Warm(NXG_PROG_GLASS_COPY, &kMeshLayout, NXG_BLEND_ADD, 15, true, true);
+    /* The shadow map, and the depth alone on the scene. */
+    NxGfx_Warm(NXG_PROG_DEPTH, &kMeshLayout, NXG_BLEND_NONE, 0, false, true);
+    NxGfx_Warm(NXG_PROG_DEPTH_ONLY, &kMeshLayout, NXG_BLEND_NONE, 0, false, true);
+    NxGfx_Warm(NXG_PROG_DEPTH, &kMeshLayout, NXG_BLEND_NONE, 0, true, true);
+    NxGfx_Warm(NXG_PROG_DEPTH_ONLY, &kMeshLayout, NXG_BLEND_NONE, 0, true, true);
+    NxLog_Write(NX_LOG_VIDEO, "table: programs readied in %.0f ms", (NxPlatform_Micros() - start) / 1e3);
+}
+#endif
+
 static void DrawMesh(const Mesh *mesh)
 {
     if (!Uploaded(mesh))
@@ -9995,6 +10031,9 @@ bool NxTable_Init(void)
             return false;
         Upload(&sFlipper[f], false);
     }
+#ifdef NX_IOS
+    WarmPrograms();
+#endif
     sReady = true;
     return true;
 }

@@ -7,7 +7,7 @@ them instead (#pragma redefine_extname), in every unit that does not define X:
 the references inside the unit that does stay, as with GNU ld.
 
   macho_wrap.py --wrap "X Y" --prefix _ [--ram] < unit.i > out.i
-  macho_wrap.py --wrap "X Y" --prefix _ --header OUT.h SOURCE.c...
+  macho_wrap.py --wrap "X Y" --prefix _ [--own X=SOURCE.c] --header OUT.h SOURCE.c...
 
 --prefix  what the target puts before a C name ("_" for Mach-O, "" for ELF):
           the new name is taken as it is written.
@@ -15,7 +15,10 @@ the references inside the unit that does stay, as with GNU ld.
           table of macho_ram.py covers (the const ones, with pointers or
           without, stay where they are).
 --header  one header for the units compiled straight from their source
-          (-include): none of the SOURCEs may define a wrapped function.
+          (-include): none of the SOURCEs may define a wrapped function,
+          but for
+--own     one that SOURCE.c is known to define: it is compiled with
+          -DNX_OWN_X, and the header then leaves X alone.
 """
 import argparse
 import re
@@ -69,12 +72,14 @@ def defined(code, names):
     return found
 
 
-def pragmas(names, prefix, own):
-    """The renames for a unit that defines `own` of the wrapped names."""
+def pragmas(names, prefix, own, guarded=()):
+    """The renames for a unit that defines `own` of the wrapped names; those
+    `guarded` are left alone by who says NX_OWN_name."""
     out = []
     for name in names:
         if name not in own:
-            out.append(f'#pragma redefine_extname {name} {prefix}__wrap_{name}\n')
+            rename = f'#pragma redefine_extname {name} {prefix}__wrap_{name}\n'
+            out.append(f'#ifndef NX_OWN_{name}\n{rename}#endif\n' if name in guarded else rename)
         out.append(f'#pragma redefine_extname __real_{name} {prefix}{name}\n')
     return ''.join(out)
 
@@ -85,19 +90,21 @@ def main():
     ap.add_argument('--prefix', default='_')
     ap.add_argument('--ram', action='store_true')
     ap.add_argument('--header')
+    ap.add_argument('--own', action='append', default=[], metavar='X=SOURCE')
     ap.add_argument('sources', nargs='*')
     args = ap.parse_args()
     names = args.wrap.split()
     if args.header:
+        owned = {tuple(own.split('=', 1)) for own in args.own}
         for path in args.sources:
             with open(path, encoding='latin-1') as f:
-                found = defined(f.read(), set(names))
+                found = {name for name in defined(f.read(), set(names)) if (name, path) not in owned}
             if found:
                 sys.exit(f'macho_wrap.py: {path} defines {", ".join(sorted(found))}: the header would rename '
                          'its definition; compile it from preprocessed source, as the game\'s units')
         with open(args.header, 'w', newline='\n') as f:
             f.write('/* Made by macos_port/scripts/macho_wrap.py: --wrap for Apple\'s linker. */\n')
-            f.write(pragmas(names, args.prefix, set()))
+            f.write(pragmas(names, args.prefix, set(), {name for name, _ in owned}))
         return
     # (Bytes: preproc's output is passed on as it came.)
     unit = sys.stdin.buffer.read()

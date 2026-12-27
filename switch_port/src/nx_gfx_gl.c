@@ -1042,6 +1042,60 @@ void NxGfx_DrawIndexed(const NxGfxLayout *layout, const NxGfxData *streams, NxGf
     c->u.draw.indices = indices;
 }
 
+#ifdef NX_IOS
+#include <TargetConditionals.h>
+
+void NxGfx_Warm(NxGfxProgram program, const NxGfxLayout *layout, NxGfxBlend blend, unsigned colourMask, bool colour,
+                bool depth)
+{
+    static NxGfxTexture *target, *targetDepth, *plain, *number, *shadow;
+    static const float corners[3 * 64];
+    static const uint8_t block[sizeof(sUniforms)];
+    NxGfxState state = NXG_STATE(blend, depth ? NXG_DEPTH_TEST_ONLY : NXG_DEPTH_OFF);
+    NxGfxData streams[2];
+    GLint uniforms = 0;
+
+#if TARGET_OS_SIMULATOR
+    return; /* (it takes minutes over the table's) */
+#endif
+    if (target == NULL)
+    {
+        target = NxGfx_CreateTexture(16, 16, NXG_RGBA8, 1, 0, NXG_SAMPLE_NEAREST, NXG_TEX_RENDER);
+        targetDepth = NxGfx_CreateTexture(16, 16, NXG_DEPTH24, 1, 0, NXG_SAMPLE_NEAREST, NXG_TEX_RENDER);
+        plain = NxGfx_CreateTexture(1, 1, NXG_RGBA8, 1, 0, NXG_SAMPLE_LINEAR, 0);
+        number = NxGfx_CreateTexture(1, 1, NXG_R8UI, 1, 0, NXG_SAMPLE_NEAREST, 0);
+        shadow = NxGfx_CreateTexture(1, 1, NXG_DEPTH24, 1, 0, NXG_SAMPLE_SHADOW, NXG_TEX_RENDER);
+    }
+    if (target == NULL || targetDepth == NULL || sPrograms[program] == 0)
+        return;
+    NxGfx_SetTarget(colour ? target : NULL, depth ? targetDepth : NULL);
+    /* A texture of each sampler's kind in its slot. */
+    FlushCommands();
+    glGetProgramiv(sPrograms[program], GL_ACTIVE_UNIFORMS, &uniforms);
+    for (GLint i = 0; i < uniforms; i++)
+    {
+        char name[64];
+        GLint size, slot = 0, where;
+        GLenum type;
+
+        glGetActiveUniform(sPrograms[program], (GLuint)i, sizeof(name), NULL, &size, &type, name);
+        if ((where = glGetUniformLocation(sPrograms[program], name)) < 0)
+            continue; /* (in the block) */
+        if (type != GL_SAMPLER_2D && type != GL_SAMPLER_2D_SHADOW && type != GL_UNSIGNED_INT_SAMPLER_2D)
+            continue;
+        glGetUniformiv(sPrograms[program], where, &slot);
+        NxGfx_BindTexture((unsigned)slot, type == GL_SAMPLER_2D ? plain : type == GL_SAMPLER_2D_SHADOW ? shadow : number);
+    }
+    state.colourMask = (uint8_t)colourMask;
+    NxGfx_SetProgram(program);
+    NxGfx_SetState(&state);
+    NxGfx_SetUniforms(block, sizeof(block));
+    streams[0] = streams[1] = NxGfx_Transient(corners, sizeof(corners), NULL);
+    NxGfx_Draw(layout, streams, NXG_TRIANGLES, 0, 3, 1); /* (of no size) */
+    FlushCommands();
+}
+#endif
+
 void NxGfx_DrawQuad(void)
 {
     NxGfxData stream = {&sQuad, 0};
@@ -1177,8 +1231,69 @@ static void FragCountFrame(void)
 }
 #endif
 
+#ifdef NX_IOS
+/* The iPhone's driver finishes a program at its first draw with a layout, a
+ * blend, a colour mask and a kind of target: up to a third of a second. The
+ * ones met are kept, and those that took long told in the log (all of them
+ * with firstdraws=1), so that NxGfx_Warm can be asked for them. */
+#define MADE_MOST 512
+static uint32_t sMade[MADE_MOST];
+static unsigned sMadeCount;
+static int sMadeLog; /* firstdraws=1; 2: told and nothing drawn (the simulator takes minutes over a program) */
+static uint8_t sReplayProgram;
+
+static uint32_t MadeKey(unsigned vao)
+{
+    const NxGfxTexture *colour = sTargetColour, *depth = sTargetDepth;
+
+    return (uint32_t)sReplayProgram | (uint32_t)vao << 8 | (uint32_t)sState.blend << 14
+           | (uint32_t)(sState.colourMask & 15) << 17 | (uint32_t)(colour != NULL ? colour->format + 1 : 0) << 21
+           | (uint32_t)(depth != NULL) << 25 | (uint32_t)((colour != NULL ? colour : depth)->samples > 1) << 26;
+}
+
+/* Whether this is the first draw of its kind (and it no longer is). */
+static bool FirstDraw(unsigned vao)
+{
+    uint32_t key = MadeKey(vao);
+
+    for (unsigned i = 0; i < sMadeCount; i++)
+        if (sMade[i] == key)
+        {
+            /* (To the front: a frame repeats a few of them.) */
+            sMade[i] = sMade[i / 2], sMade[i / 2] = key;
+            return false;
+        }
+    if (sMadeCount < MADE_MOST)
+        sMade[sMadeCount++] = key;
+    return true;
+}
+
+static void TellFirstDraw(unsigned vao, uint64_t start)
+{
+    const NxGfxLayout *l = &sVaos[vao].layout;
+    float ms = (NxPlatform_Micros() - start) / 1e3f;
+
+    if (ms >= 8 || sMadeLog)
+        NxLog_Write(NX_LOG_VIDEO, "gfx: first %s, blend %d, mask %d, %d attributes of %d bytes, on %d%s%s: %.1f ms",
+                    kNxGfxProgramNames[sReplayProgram], sState.blend, sState.colourMask, (int)l->count, (int)l->stride[0],
+                    sTargetColour != NULL ? (int)sTargetColour->format : -1, sTargetDepth != NULL ? " with depth" : "",
+                    (sTargetColour != NULL ? sTargetColour : sTargetDepth)->samples > 1 ? ", multisampled" : "", ms);
+}
+#endif
+
 static void SendDraw(const Cmd *c)
 {
+#ifdef NX_IOS
+    bool first = FirstDraw(c->u.draw.vao);
+    uint64_t start = first ? NxPlatform_Micros() : 0;
+
+    if (sMadeLog == 2)
+    {
+        if (first)
+            TellFirstDraw(c->u.draw.vao, start);
+        return;
+    }
+#endif
     Vao *v = &sVaos[c->u.draw.vao];
 #ifndef NX_GLES
     bool counted = sFragCount && sReplayProgram >= NXG_PROG_TABLE && sReplayProgram <= NXG_PROG_TABLE_FLOOR_SAPPHIRE_FAST && sFragQueryCount < FRAG_QUERIES;
@@ -1217,6 +1332,10 @@ static void SendDraw(const Cmd *c)
     if (counted)
         glEndQuery(0x8914);
 #endif
+#ifdef NX_IOS
+    if (first)
+        TellFirstDraw(c->u.draw.vao, start);
+#endif
     sStats.draws++;
 }
 
@@ -1238,7 +1357,7 @@ static void FlushCommands(void)
         {
         case CMD_PROGRAM:
             UseProgram(sPrograms[c->u.program]);
-#ifndef NX_GLES
+#if !defined(NX_GLES) || defined(NX_IOS)
             sReplayProgram = c->u.program;
 #endif
             break;
@@ -1745,6 +1864,10 @@ bool NxGfx_Option(const char *key, int value)
         return sCopyDraws = value != 0, true;
     if (strcmp(key, "discardcheck") == 0)
         return sDiscardCheck = value != 0, true;
+#ifdef NX_IOS
+    if (strcmp(key, "firstdraws") == 0)
+        return sMadeLog = value, true;
+#endif
 #ifndef NX_GLES
     if (strcmp(key, "fragcount") == 0)
         return sFragCount = value != 0, true;

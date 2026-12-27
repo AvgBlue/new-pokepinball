@@ -34,6 +34,8 @@ void FeDraw_Begin(int width, int height, float designW, float designH);
 void FeDraw_BeginOn(NxGfxTexture *out, int width, int height, float designW, float designH);
 /* As FeDraw_BeginOn, over what out already shows (not cleared): overlays. */
 void FeDraw_BeginOver(NxGfxTexture *out, int width, int height, float designW, float designH);
+/* The frame begun moved, so that this much of it (design units) is shown over y 0. */
+void FeDraw_Above(float above);
 /* Art drawn with transform m (a, b, c, d, e, f as SVG's matrix(): art units
  * to design units). */
 void FeDraw_Art(int art, const float m[6], FeTint tint);

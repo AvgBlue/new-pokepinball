@@ -334,6 +334,7 @@ static struct
 } sHits[MAX_OPT_HITS];
 static int sHitCount;
 static float sUnit = 1;
+static float sAbove; /* gFeUi's, of the frame drawn */
 /* While the list is drawn: its rows answer only between these (y1 > y0). */
 static float sHitClipY0, sHitClipY1;
 
@@ -1079,7 +1080,7 @@ static Layout MakeLayout(float appear)
         }
         else
         {
-            float top = h * .34f, off = (1 - e) * (h - top + 40);
+            float top = h * .34f - gFeUi.foot, off = (1 - e) * (h - top + 40);
             L.panel = (Box){24, top + off, w - 48, h - top - 24 - 130};
         }
         L.badgeY = L.panel.y + 64;
@@ -1855,7 +1856,7 @@ void FeOptions_DrawScreen(void)
     Layout L;
 
     sHitCount = 0;
-    sUnit = gFeUi.unit;
+    sUnit = gFeUi.unit, sAbove = gFeUi.above;
     /* Drawn before it is opened: as the screen, not as the last overlay was. */
     if (!S.open && S.overlay)
         S.overlay = false, S.built = false;
@@ -1907,7 +1908,7 @@ void FeOptions_DrawOverlay(NxGfxTexture *out, int width, int height)
     FeDraw_BeginOver(out, width, height, width / unit, height / unit);
     FeUi_BeginFrame(width / unit, height / unit, unit, t, 0);
     sHitCount = 0;
-    sUnit = unit;
+    sUnit = unit, sAbove = gFeUi.above;
     if (S.appearT < 0)
         S.appearT = t, S.tabT = t, S.tabW = 0;
     appear = Appear(t);
@@ -1946,7 +1947,7 @@ static struct
 
 void FeOptions_Touch(int phase, float px, float py)
 {
-    float x = px / sUnit, y = py / sUnit;
+    float x = px / sUnit, y = py / sUnit - sAbove;
 
     if (!S.open)
         return;

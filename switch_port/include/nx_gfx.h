@@ -179,6 +179,13 @@ void NxGfx_Draw(const NxGfxLayout *layout, const NxGfxData *streams, NxGfxPrimit
 /* 32-bit indices. */
 void NxGfx_DrawIndexed(const NxGfxLayout *layout, const NxGfxData *streams, NxGfxData indices, unsigned first,
                        unsigned count);
+#ifdef NX_IOS
+/* A program readied for a kind of draw (a layout, a blend, a colour mask, a
+ * target of RGBA8, of depth or of both), which the iPhone's driver otherwise
+ * does at the first one: up to a third of a second in the middle of a game. */
+void NxGfx_Warm(NxGfxProgram program, const NxGfxLayout *layout, NxGfxBlend blend, unsigned colourMask, bool colour,
+                bool depth);
+#endif
 /* The full-screen quad: a strip of four vertices with aPos (location 0) in
  * 0..1, no stream needed. */
 void NxGfx_DrawQuad(void);

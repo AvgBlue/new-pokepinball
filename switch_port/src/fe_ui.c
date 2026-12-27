@@ -5,21 +5,57 @@
 #include <string.h>
 
 #include "fe_ui.h"
+#include "nx_fold.h"
 #include "nx_platform.h"
 #include "nx_settings.h"
 #include "nx_touch.h"
 
 FeUiFrame gFeUi;
 
+/* What the iPhone's camera and home bar cover, less the margin that the
+ * designs have there already; in whole pixels, as a picture may need. */
+static void Covered(float unit, float *above, float *below)
+{
+#ifdef NX_IOS
+    NxFoldInsets insets = NxFold_PictureInsets();
+
+    *above = floorf(fmaxf(0, insets.top - 44 * unit)) / unit;
+    *below = floorf(fmaxf(0, insets.bottom - 20 * unit)) / unit;
+#else
+    (void)unit;
+    *above = *below = 0;
+#endif
+}
+
+/* The frame about to begin is FeUi_SafeHeight's, and what it leaves out. */
+static bool sSafe;
+static float sAbove, sBelow;
+
+float FeUi_SafeHeight(int height, float unit)
+{
+    Covered(unit, &sAbove, &sBelow);
+    sSafe = true;
+    return height / unit - sAbove - sBelow;
+}
+
 void FeUi_BeginFrame(float w, float h, float unit, float t, int field)
 {
     static float lastT;
+    float above;
     void FeUi_ClearHits(void);
 
     gFeUi.dt = t > lastT && t - lastT < .25f ? t - lastT : 1 / 60.0f;
     lastT = t;
     gFeUi.w = w, gFeUi.h = h, gFeUi.land = w >= h, gFeUi.unit = unit, gFeUi.t = t;
     gFeUi.field = field & 1;
+    gFeUi.above = gFeUi.below = gFeUi.foot = 0;
+    if (sSafe)
+        gFeUi.above = sAbove, gFeUi.below = sBelow;
+    else
+        Covered(unit, &above, &gFeUi.foot);
+    if (gFeUi.above > 0 || gFeUi.below > 0)
+        FeDraw_Above(gFeUi.above);
+    sSafe = false;
     gFeUi.glyphs = NxPlatform_KeyboardLeads() ? FE_GLYPHS_KEYBOARD : FE_GLYPHS_PAD;
     FeUi_ClearHits();
 }
@@ -213,8 +249,8 @@ void FeUi_MenuBackground(float tint)
     FeCol b = FeUi_Board(gFeUi.field, false);
     FeCol top = FeUi_Mix(FE_WHITE, b, .06f * tint), bottom = FeUi_Mix(FE_HEX(0xdfe9f3, 1), b, .14f * tint);
 
-    FeUi_Quad4(0, 0, w, 0, w, h, 0, h, top, top, bottom, bottom);
-    for (float y = -step + off; y < h; y += step)
+    FeUi_Quad4(0, -gFeUi.above, w, -gFeUi.above, w, h + gFeUi.below, 0, h + gFeUi.below, top, top, bottom, bottom);
+    for (float y = -step * (1 + ceilf(gFeUi.above / step)) + off; y < h + gFeUi.below; y += step)
         FeUi_Rect(0, y, w, 2.2f, (FeCol){170 / 255.0f, 195 / 255.0f, 220 / 255.0f, .16f});
     FeUi_Flush(FE_ID, 1);
     for (int i = 0; i < 6; i++)
@@ -242,7 +278,7 @@ void FeUi_Dialog(const char *title, const char *text, const char *aWord, const c
 
     if (k <= 0)
         return;
-    FeUi_Rect(0, 0, gFeUi.w, gFeUi.h, FE_HEX(0x0a1430, .55f));
+    FeUi_Rect(0, -gFeUi.above, gFeUi.w, gFeUi.above + gFeUi.h + gFeUi.below, FE_HEX(0x0a1430, .55f));
     FeUi_Flush(FE_ID, FeUi_Clamp01(k * 2));
     FeUi_Hit(FE_HIT_NONE, 0, cx, cy, gFeUi.w, gFeUi.h);
     FeUi_Panel(m, w, h, FeUi_Clamp01(k * 2));
@@ -564,7 +600,7 @@ void FeUi_Pokeball(FeMat m, float r, float alpha)
 
 void FeUi_TapButtons(const int *buttons, const char *const *words, int count, float alpha)
 {
-    FeUi_TapButtonsAt(buttons, words, count, alpha, 1, gFeUi.h - 78, gFeUi.land);
+    FeUi_TapButtonsAt(buttons, words, count, alpha, 1, gFeUi.h - 78 - gFeUi.foot, gFeUi.land);
 }
 
 void FeUi_TapButtonsAt(const int *buttons, const char *const *words, int count, float alpha, float k, float y,
@@ -611,7 +647,7 @@ void FeUi_TapButtonsAt(const int *buttons, const char *const *words, int count, 
 
 void FeUi_Prompts(const int *buttons, const char *const *words, int count, float alpha)
 {
-    float s = 44, gap = 30, pad = 30, h = 80, w = pad * 2 - gap, ws[8], x, x0, y = gFeUi.h - 64;
+    float s = 44, gap = 30, pad = 30, h = 80, w = pad * 2 - gap, ws[8], x, x0, y = gFeUi.h - 64 - gFeUi.foot;
     float size = s * .6f, wordsW = 0;
 
     if (FeUi_ByTouch())
@@ -722,6 +758,7 @@ FeMenuHit FeUi_HitTest(float x, float y)
 {
     float dx = gFeUi.unit > 0 ? x / gFeUi.unit : x, dy = gFeUi.unit > 0 ? y / gFeUi.unit : y;
 
+    dy -= gFeUi.above;
     for (int i = sHitCount - 1; i >= 0; i--)
         if (dx >= sHits[i].x0 && dx < sHits[i].x1 && dy >= sHits[i].y0 && dy < sHits[i].y1)
             return sHits[i].hit;

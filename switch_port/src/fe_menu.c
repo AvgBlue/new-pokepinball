@@ -339,6 +339,7 @@ static void Disc(float x, float y, float r, Col c)
 static float sW, sH; /* design size */
 static bool sLand;
 static float sUnit; /* picture pixels per design unit */
+static float sAbove, sBelow; /* gFeUi's, of the frame drawn */
 
 /* What can be tapped in the frame being drawn (FeMenu_HitTest), in design
  * units, the topmost last. A FE_HIT_NONE box blocks what is under it. */
@@ -372,7 +373,7 @@ FeMenuHit FeMenu_HitTest(float x, float y)
 {
     if (sGameScreen)
         return FeUi_HitTest(x, y);
-    float dx = sUnit > 0 ? x / sUnit : x, dy = sUnit > 0 ? y / sUnit : y;
+    float dx = sUnit > 0 ? x / sUnit : x, dy = (sUnit > 0 ? y / sUnit : y) - sAbove;
 
     for (int i = sHitCount - 1; i >= 0; i--)
         if (dx >= sHits[i].x0 && dx < sHits[i].x1 && dy >= sHits[i].y0 && dy < sHits[i].y1)
@@ -619,8 +620,8 @@ static void TitleBackground(float t)
 {
     float step = 7, off = fmodf(t * 14, step);
 
-    Quad4(0, 0, sW, 0, sW, sH, 0, sH, kWhite, kWhite, HEX(0xdfe9f3, 1), HEX(0xdfe9f3, 1));
-    for (float y = -step + off; y < sH; y += step)
+    Quad4(0, -sAbove, sW, -sAbove, sW, sH + sBelow, 0, sH + sBelow, kWhite, kWhite, HEX(0xdfe9f3, 1), HEX(0xdfe9f3, 1));
+    for (float y = -step * (1 + ceilf(sAbove / step)) + off; y < sH + sBelow; y += step)
         Rect(0, y, sW, 2.2f, (Col){170 / 255.0f, 195 / 255.0f, 220 / 255.0f, .16f});
     Flush(kIdentity, 1);
     /* Large faint pokeball outlines drifting across. */
@@ -1117,9 +1118,11 @@ static void FieldBackground(float t)
     Col edge = {0, 40 / 255.0f, 15 / 255.0f, .45f}, clear = {0, 40 / 255.0f, 15 / 255.0f, 0};
     float r0 = fminf(sW, sH) * .3f, r1 = fmaxf(sW, sH) * .75f;
 
-    Quad4(0, 0, sW, 0, sW, sH, 0, sH, c0, cm, c1, cm);
-    for (float x = -sH - st * 2 + off; x < sW + sH; x += st * 2)
-        Quad4(x, 0, x + st, 0, x + st - sH, sH, x - sH, sH, (Col){1, 1, 1, .07f}, (Col){1, 1, 1, .07f},
+    float top = -sAbove, low = sH + sBelow, high = low - top;
+
+    Quad4(0, top, sW, top, sW, low, 0, low, c0, cm, c1, cm);
+    for (float x = -high - st * 2 + off; x < sW + high; x += st * 2)
+        Quad4(x, top, x + st, top, x + st - high, low, x - high, low, (Col){1, 1, 1, .07f}, (Col){1, 1, 1, .07f},
               (Col){1, 1, 1, .07f}, (Col){1, 1, 1, .07f});
     /* Darker towards the edges. */
     for (int i = 0; i < 48; i++)
@@ -1739,7 +1742,7 @@ void FeMenu_Draw(NxGfxTexture *out, int width, int height, const FeMenuState *st
         ;
     t = frames++ / 60.0f;
     Follow(st, t);
-    sW = width / unit, sH = height / unit;
+    sW = width / unit, sH = FeUi_SafeHeight(height, unit);
     sLand = sW >= sH;
     sUnit = unit;
     sHitCount = 0;
@@ -1750,6 +1753,7 @@ void FeMenu_Draw(NxGfxTexture *out, int width, int height, const FeMenuState *st
     /* (The title and the field select draw their own, but their buttons too
      * are drawn as the keyboard's keys: FeUi_Glyph.) */
     FeUi_BeginFrame(sW, sH, unit, t, st->screen == FE_MENU_SCORES ? st->hs.field : 0);
+    sAbove = gFeUi.above, sBelow = gFeUi.below;
     if (st->screen == FE_MENU_TITLE)
         DrawTitle(st, t);
     else if (st->screen == FE_MENU_FIELD_SELECT)

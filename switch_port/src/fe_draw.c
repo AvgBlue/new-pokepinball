@@ -72,10 +72,29 @@ static const NxGfxLayout kImageLayout = {2,
                                          {16, 0},
                                          {false, false}};
 
+#ifdef NX_IOS
+/* What the panels over a game are drawn with, ready before the first (NxGfx_Warm). */
+static void WarmPrograms(void)
+{
+    static const uint8_t kBoxes[] = {NXG_PROG_FE_BOX, NXG_PROG_FE_SHADOW};
+    static const uint8_t kImages[] = {NXG_PROG_FE_GROUP, NXG_PROG_FE_SPRITE, NXG_PROG_FE_TEXT};
+    static const NxGfxLayout box = {1, {{0, 2, NXG_ATTR_FLOAT, 0, 0}}, {8, 0}, {false, false}}; /* kBoxLayout */
+
+    NxGfx_Warm(NXG_PROG_FE_VECTOR, &kArtLayout, NXG_BLEND_ALPHA, 15, true, false);
+    for (unsigned i = 0; i < sizeof(kBoxes); i++)
+        NxGfx_Warm(kBoxes[i], &box, NXG_BLEND_PREMUL, 15, true, false);
+    for (unsigned i = 0; i < sizeof(kImages); i++)
+        NxGfx_Warm(kImages[i], &kImageLayout, NXG_BLEND_PREMUL, 15, true, false);
+}
+#endif
+
 bool FeDraw_Init(void)
 {
     static const uint32_t kWhitePixel = 0xffffffff;
 
+#ifdef NX_IOS
+    WarmPrograms();
+#endif
     sWhite = NxGfx_CreateTexture(1, 1, NXG_RGBA8, 1, 0, NXG_SAMPLE_NEAREST, 0);
     if (sWhite == NULL)
         return false;
@@ -172,6 +191,11 @@ void FeDraw_BeginOn(NxGfxTexture *out, int width, int height, float designW, flo
 void FeDraw_BeginOver(NxGfxTexture *out, int width, int height, float designW, float designH)
 {
     BeginFrame(out, width, height, designW, designH, false);
+}
+
+void FeDraw_Above(float above)
+{
+    SetView((FeView){sView.x0, -above, sView.x1, sView.y1 - sView.y0 - above});
 }
 
 static void SetUniforms(const float m[6], FeTint tint)

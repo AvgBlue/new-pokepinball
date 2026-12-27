@@ -139,6 +139,7 @@ TERRAIN_LIBS ?= -lpng -lm
 WRAP_H ?=
 WRAP_FLAGS ?=
 RAM_SYNTAX ?=
+WRAP_OWN ?=
 GAME_PRELUDE ?=
 GAME_PRELUDE_FLAGS ?=
 BRIDGE_FLAGS ?=
@@ -976,11 +977,13 @@ $(BUILD)/macho/%.o: $(BUILD)/macho/%.s
 	$(CC) -c -x assembler -o $@ $<
 
 # --wrap for the units compiled from their source: none defines a wrapped
-# function (checked).
-WRAP_SRCS := $(PLATFORM_SRCS) $(EXTRA_PLATFORM_SRCS) $(EXTRA_PLATFORM_OBJC_SRCS) $(BRIDGE_SRCS) $(EXTRA_BRIDGE_SRCS)
+# function (checked), but those that WRAP_OWN names (FUNCTION=SOURCE). Not the
+# tables made by this build.
+WRAP_SRCS := $(filter-out $(ROOT)/switch_port/$(BUILD)/%,$(PLATFORM_SRCS) $(EXTRA_PLATFORM_SRCS) $(EXTRA_PLATFORM_OBJC_SRCS) \
+	$(BRIDGE_SRCS) $(EXTRA_BRIDGE_SRCS))
 $(WRAP_H): $(MACOS_PORT)/scripts/macho_wrap.py $(WRAP_SRCS) Makefile
 	@mkdir -p $(dir $@)
-	python3 $(MACOS_PORT)/scripts/macho_wrap.py --wrap "$(WRAPPED)" --prefix _ --header $@ $(WRAP_SRCS)
+	python3 $(MACOS_PORT)/scripts/macho_wrap.py --wrap "$(WRAPPED)" --prefix _ $(WRAP_OWN:%=--own %) --header $@ $(WRAP_SRCS)
 
 # The game's memory, between the bounds of the sections it is compiled into.
 $(BUILD)/ram/table.c: $(MACOS_PORT)/scripts/macho_ram.py

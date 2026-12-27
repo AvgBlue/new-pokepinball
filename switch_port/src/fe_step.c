@@ -5,9 +5,10 @@
 void FeStep_Frame(NxGfxTexture *out, int width, int height, unsigned frame, void (*draw)(void))
 {
     float unit = fminf((float)width, (float)height) / 1080.0f;
+    float h = FeUi_SafeHeight(height, unit);
 
-    FeDraw_Begin(width, height, width / unit, height / unit);
-    FeUi_BeginFrame(width / unit, height / unit, unit, frame / 60.0f, 0);
+    FeDraw_Begin(width, height, width / unit, h);
+    FeUi_BeginFrame(width / unit, h, unit, frame / 60.0f, 0);
     draw();
     FeDraw_End(out);
 }

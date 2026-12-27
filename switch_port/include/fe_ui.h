@@ -31,6 +31,10 @@ typedef struct
     float dt;
     int field;   /* 0 Ruby, 1 Sapphire: the colours of the screen */
     int glyphs;  /* FE_GLYPHS_*: how buttons are drawn */
+    /* The iPhone's (0 elsewhere). In a frame of FeUi_SafeHeight, what is
+     * shown over y 0 and under y h: backgrounds go there too. In the others,
+     * how much higher the buttons at the bottom are. */
+    float above, below, foot;
 } FeUiFrame;
 
 enum
@@ -43,6 +47,10 @@ extern FeUiFrame gFeUi;
 
 /* Per frame, from each screen that draws with these (the hits start empty). */
 void FeUi_BeginFrame(float w, float h, float unit, float t, int field);
+/* The design height of a menu's frame, to begin both the drawing and the
+ * frame with: the picture's. On the iPhone, only what is clear of the camera
+ * and of the home bar; the frame's y 0 is then under the camera. */
+float FeUi_SafeHeight(int height, float unit);
 
 /* ---------- maths ---------- */
 

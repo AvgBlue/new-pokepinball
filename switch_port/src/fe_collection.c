@@ -726,9 +726,9 @@ static void DrawUi(bool room)
     FeCol shadeLow = FE_HEX(0x0a1430, room ? .85f : .45f);
 
     /* Darker at the top and the bottom, for the words over the room. */
-    FeUi_Quad4(0, 0, w, 0, w, top, 0, top, shade, shade, clear, clear);
-    FeUi_Quad4(0, h * (gFeUi.land ? .5f : .58f), w, h * (gFeUi.land ? .5f : .58f), w, h, 0, h, clear, clear, shadeLow,
-               shadeLow);
+    FeUi_Quad4(0, -gFeUi.above, w, -gFeUi.above, w, top, 0, top, shade, shade, clear, clear);
+    FeUi_Quad4(0, h * (gFeUi.land ? .5f : .58f), w, h * (gFeUi.land ? .5f : .58f), w, h + gFeUi.below, 0,
+               h + gFeUi.below, clear, clear, shadeLow, shadeLow);
     FeUi_Flush(FE_ID, alpha);
     FeUi_Badge(FeText(TX_COLLECTION_TITLE), w / 2, gFeUi.land ? 80 : 110, alpha);
     Tabs(gFeUi.land ? 186 : 228, alpha);
@@ -740,7 +740,7 @@ static void DrawUi(bool room)
 
 void FeCollection_Draw(NxGfxTexture *out, int width, int height)
 {
-    float unit = fminf((float)width, (float)height) / 1080.0f, t;
+    float unit = fminf((float)width, (float)height) / 1080.0f, t, h;
     bool room;
 
     if (!S.open)
@@ -749,6 +749,7 @@ void FeCollection_Draw(NxGfxTexture *out, int width, int height)
     if (S.openT < 0)
         S.openT = t;
     S.unit = unit;
+    h = FeUi_SafeHeight(height, unit);
     room = NxRoom_Load();
     /* The table is made over the first frames (the menu's background then). */
     if (room && !S.prepared)
@@ -768,13 +769,13 @@ void FeCollection_Draw(NxGfxTexture *out, int width, int height)
 
             DrawRoomAt(HandRoom(), S.sel[S.tab], width > height ? &wide : &tall, t, 0, out);
         }
-        FeDraw_BeginOver(out, width, height, width / unit, height / unit);
-        FeUi_BeginFrame(width / unit, height / unit, unit, t, 0);
+        FeDraw_BeginOver(out, width, height, width / unit, h);
+        FeUi_BeginFrame(width / unit, h, unit, t, 0);
     }
     else
     {
-        FeDraw_BeginOn(out, width, height, width / unit, height / unit);
-        FeUi_BeginFrame(width / unit, height / unit, unit, t, 0);
+        FeDraw_BeginOn(out, width, height, width / unit, h);
+        FeUi_BeginFrame(width / unit, h, unit, t, 0);
         FeUi_MenuBackground(0);
     }
     DrawUi(room && S.prepared);

@@ -17,7 +17,7 @@ on the change they made.
   On an upright screen, fewer and larger cards fill the cabinet's, with larger letters.
 - The ROMs can be chosen inside a `.zip`, without unpacking them first. By @Aljenci (pull request #3).
 - iPhone and iPad: a GitHub Actions workflow makes an unsigned IPA, without a Mac
-  ([how](ios_port/README.md#an-unsigned-ipa-with-github-actions)). By @Kristianesp.
+  ([how](ios_port/README.md#an-unsigned-ipa-with-github-actions)). By @Kristianesp (pull request #9).
 - iPhone and iPad, to be built by yourself: a script makes the Xcode project on Linux, and a Mac installs
   it ([BUILDING](docs/BUILDING.md#7-iphone-and-ipad-xcode-project)). It fills the folding iPhone's inner
   screen, and half folded the table is above and the controls below. There is no package to install

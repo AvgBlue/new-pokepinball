@@ -556,6 +556,7 @@ struct SDL_GameController
     Sint16 axes[SDL_CONTROLLER_AXIS_MAX];
     char name[64];
     void *engine, *player; /* its motors: CHHapticEngine, its player */
+    double since; /* when that player started */
     bool noEngine;
 };
 static struct SDL_GameController sPads[MAX_PADS];
@@ -747,6 +748,8 @@ int SDL_GameControllerHasRumble(SDL_GameController *pad)
     return pad->controller != NULL && !pad->noEngine && ((__bridge GCController *)pad->controller).haptics != nil;
 }
 
+#define RUMBLE_SECONDS 2 /* a game that stalls does not leave it on for longer */
+
 int SDL_GameControllerRumble(SDL_GameController *pad, Uint16 low, Uint16 high, Uint32 ms)
 {
     @autoreleasepool
@@ -755,18 +758,17 @@ int SDL_GameControllerRumble(SDL_GameController *pad, Uint16 low, Uint16 high, U
 
         if (pad->controller == NULL || pad->noEngine)
             return -1;
-        if (pad->player != NULL)
+        /* (Renewed each frame while it is on: the one going is enough, until
+         * it is about to end. The next one starts before it is stopped.) */
+        if (pad->player != NULL && (low != 0 || high != 0) && Now() - pad->since < RUMBLE_SECONDS - 0.5)
+            return 0;
+        id<CHHapticPatternPlayer> before = CFBridgingRelease(pad->player);
+        pad->player = NULL;
+        if (low == 0 && high == 0)
         {
-            /* (Renewed each frame while it is on: the one going is enough.) */
-            if (low != 0 || high != 0)
-                return 0;
-            [(__bridge id<CHHapticPatternPlayer>)pad->player stopAtTime:0 error:nil];
-            CFRelease(pad->player);
-            pad->player = NULL;
+            [before stopAtTime:0 error:nil];
             return 0;
         }
-        if (low == 0 && high == 0)
-            return 0;
         if (pad->engine == NULL)
         {
             CHHapticEngine *made =
@@ -786,7 +788,7 @@ int SDL_GameControllerRumble(SDL_GameController *pad, Uint16 low, Uint16 high, U
                                  [[CHHapticEventParameter alloc] initWithParameterID:CHHapticEventParameterIDHapticSharpness
                                                                                value:0.3f] ]
                  relativeTime:0
-                     duration:2]; /* a game that stalls does not leave it on for long */
+                     duration:RUMBLE_SECONDS];
         CHHapticPattern *pattern = [[CHHapticPattern alloc] initWithEvents:@[ event ] parameters:@[] error:&error];
         CHHapticEngine *engine = (__bridge CHHapticEngine *)pad->engine;
         id<CHHapticPatternPlayer> player = pattern != nil ? [engine createPlayerWithPattern:pattern error:&error] : nil;
@@ -798,12 +800,30 @@ int SDL_GameControllerRumble(SDL_GameController *pad, Uint16 low, Uint16 high, U
             pad->engine = NULL;
             return -1;
         }
+        [before stopAtTime:0 error:nil];
         pad->player = (void *)CFBridgingRetain(player);
+        pad->since = Now();
     }
     return 0;
 }
 
 /* ── Polling ──────────────────────────────────────────────────────────── */
+
+static void StartSound(void);
+static void StopSound(void);
+
+/* Something of the system's is over the game (a call, the Control Centre, the
+ * list of apps): its picture stays as it is, in silence, until the game is in
+ * front again or out of sight. */
+static void WaitActive(void)
+{
+    for (int i = 0; i < MAX_PADS; i++)
+        SDL_GameControllerRumble(&sPads[i], 0, 0, 0);
+    StopSound();
+    while (!sActive && !sBackground)
+        NxIos_Pump(0.25);
+    StartSound();
+}
 
 int SDL_PollEvent(SDL_Event *event)
 {
@@ -814,6 +834,8 @@ int SDL_PollEvent(SDL_Event *event)
         static unsigned polls;
 
         NxIos_Pump(0);
+        if (!sActive && !sBackground)
+            WaitActive();
         /* (The game's loop never goes back to UIKit's, which would free what
          * the system hands out: each frame frees its own.) */
         @autoreleasepool
@@ -856,6 +878,7 @@ static struct
     int16_t ring[RING_FRAMES * 2];
     unsigned first, count; /* in frames */
     bool wanted;           /* not paused by the game */
+    int rate;              /* 0: closed */
 } sSound = {.lock = OS_UNFAIR_LOCK_INIT};
 
 static OSStatus FillSound(void *context, AudioUnitRenderActionFlags *flags, const AudioTimeStamp *time, UInt32 bus,
@@ -911,14 +934,13 @@ static void StopSound(void)
         dispatch_async(SoundQueue(), ^{ AudioOutputUnitStop(unit); });
 }
 
-SDL_AudioDeviceID SDL_OpenAudioDevice(const char *device, int capture, const SDL_AudioSpec *want, SDL_AudioSpec *have,
-                                      int allowed)
+static bool MakeSound(void)
 {
     AVAudioSession *session = AVAudioSession.sharedInstance;
     AudioComponentDescription description = {.componentType = kAudioUnitType_Output,
                                              .componentSubType = kAudioUnitSubType_RemoteIO,
                                              .componentManufacturer = kAudioUnitManufacturer_Apple};
-    AudioStreamBasicDescription format = {.mSampleRate = want->freq,
+    AudioStreamBasicDescription format = {.mSampleRate = sSound.rate,
                                           .mFormatID = kAudioFormatLinearPCM,
                                           .mFormatFlags = kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked,
                                           .mBytesPerPacket = 4,
@@ -931,7 +953,7 @@ SDL_AudioDeviceID SDL_OpenAudioDevice(const char *device, int capture, const SDL
 
     /* Heard with the phone in silence too, as games are. */
     [session setCategory:AVAudioSessionCategoryPlayback error:nil];
-    [session setPreferredSampleRate:want->freq error:nil];
+    [session setPreferredSampleRate:sSound.rate error:nil];
     [session setPreferredIOBufferDuration:0.010 error:nil];
     if (component == NULL || AudioComponentInstanceNew(component, &sSound.unit) != noErr
         || AudioUnitSetProperty(sSound.unit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Input, 0, &format,
@@ -940,10 +962,48 @@ SDL_AudioDeviceID SDL_OpenAudioDevice(const char *device, int capture, const SDL
                                 sizeof(callback)) != noErr
         || AudioUnitInitialize(sSound.unit) != noErr)
     {
-        SetError(@"no sound output");
+        if (sSound.unit != NULL)
+            AudioComponentInstanceDispose(sSound.unit);
         sSound.unit = NULL;
+        return false;
+    }
+    return true;
+}
+
+/* The system's sound service started again: nothing made with the old one
+ * sounds, nor is the session as it was left. */
+static void RemakeSound(void)
+{
+    AudioComponentInstance old = sSound.unit;
+
+    if (sSound.rate == 0)
+        return;
+    sSound.unit = NULL;
+    if (old != NULL)
+        dispatch_sync(SoundQueue(), ^{ AudioComponentInstanceDispose(old); });
+    if (MakeSound())
+        NxLog_Write(NX_LOG_AUDIO, "audio: made again, the system's service was restarted");
+    else
+        NxLog_Write(NX_LOG_ERROR, "audio: no output after the system's service was restarted");
+    StartSound();
+}
+
+SDL_AudioDeviceID SDL_OpenAudioDevice(const char *device, int capture, const SDL_AudioSpec *want, SDL_AudioSpec *have,
+                                      int allowed)
+{
+    static bool told;
+
+    sSound.rate = want->freq;
+    if (!MakeSound())
+    {
+        SetError(@"no sound output");
+        sSound.rate = 0;
         return 0;
     }
+    *have = *want;
+    if (told)
+        return 1;
+    told = true;
     [NSNotificationCenter.defaultCenter addObserverForName:AVAudioSessionInterruptionNotification object:nil
                                                      queue:NSOperationQueue.mainQueue
                                                 usingBlock:^(NSNotification *note) {
@@ -953,9 +1013,8 @@ SDL_AudioDeviceID SDL_OpenAudioDevice(const char *device, int capture, const SDL
     [NSNotificationCenter.defaultCenter addObserverForName:AVAudioSessionMediaServicesWereResetNotification object:nil
                                                      queue:NSOperationQueue.mainQueue
                                                 usingBlock:^(NSNotification *note) {
-        StartSound();
+        RemakeSound();
     }];
-    *have = *want;
     return 1;
 }
 
@@ -963,6 +1022,7 @@ void SDL_CloseAudioDevice(SDL_AudioDeviceID device)
 {
     AudioComponentInstance unit = sSound.unit;
 
+    sSound.rate = 0;
     if (unit == NULL)
         return;
     sSound.unit = NULL;

@@ -67,6 +67,7 @@ int NxAndroid_Controllers(void)
 
 static NXPicker *sPicker;
 static UIDocumentPickerViewController *sShown;
+static bool sPickWaits; /* asked for while the last one was still closing */
 static int sPickState; /* 0 none yet, 1 chosen, -1 closed without one */
 static char sPickPath[1024], sPickName[256];
 
@@ -104,20 +105,31 @@ static char sPickPath[1024], sPickName[256];
 
 @end
 
-bool NxAndroid_PickFile(void)
+static void ShowPicker(void)
 {
-    UIViewController *over = NxIos_Controller();
-
-    if (over == nil || over.presentedViewController != nil)
-        return sShown != nil;
-    sPickState = 0, sPickPath[0] = 0;
+    sPickWaits = false;
     sPicker = sPicker ?: [NXPicker new];
     sShown = [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[ UTTypeItem ] asCopy:YES];
     sShown.delegate = sPicker;
     sShown.modalPresentationStyle = UIModalPresentationFormSheet;
     /* (Closed only by its buttons, which say so.) */
     sShown.modalInPresentation = YES;
-    [over presentViewController:sShown animated:YES completion:nil];
+    [NxIos_Controller() presentViewController:sShown animated:YES completion:nil];
+}
+
+bool NxAndroid_PickFile(void)
+{
+    UIViewController *over = NxIos_Controller();
+
+    if (over == nil)
+        return false;
+    if (sShown != nil)
+        return true;
+    sPickState = 0, sPickPath[0] = 0;
+    if (over.presentedViewController != nil)
+        sPickWaits = true; /* (NxAndroid_Picked, asked each frame, shows it) */
+    else
+        ShowPicker();
     return true;
 }
 
@@ -125,6 +137,8 @@ int NxAndroid_Picked(char *path, size_t pathSize, char *name, size_t nameSize)
 {
     int state = sPickState;
 
+    if (sPickWaits && NxIos_Controller().presentedViewController == nil)
+        ShowPicker();
     if (state > 0)
     {
         snprintf(path, pathSize, "%s", sPickPath);
@@ -138,6 +152,7 @@ void NxAndroid_PickCancel(void)
 {
     [sShown dismissViewControllerAnimated:YES completion:nil];
     sShown = nil;
+    sPickWaits = false;
     sPickState = 0;
 }
 
@@ -159,8 +174,23 @@ int NxAndroid_InstallAnswer(void)
 
 /* ── Vibration ────────────────────────────────────────────────────────── */
 
+/* The engine takes some tens of milliseconds to start, and the first knock is
+ * the first ball's launch: it is used from a queue of its own, where the game
+ * does not wait for it. */
 static CHHapticEngine *sEngine;
-static bool sEngineOn;
+static _Atomic bool sEngineOn;
+
+static dispatch_queue_t KnockQueue(void)
+{
+    static dispatch_queue_t queue;
+    static dispatch_once_t once;
+
+    dispatch_once(&once, ^{
+        queue = dispatch_queue_create("knocks", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL,
+                                                                                        QOS_CLASS_USER_INTERACTIVE, 0));
+    });
+    return queue;
+}
 
 static bool EngineReady(void)
 {
@@ -197,7 +227,7 @@ void NxAndroid_RumbleDevice(char *name, size_t size)
     snprintf(name, size, "iPhone");
 }
 
-void NxAndroid_RumbleStart(int where, int ms, int strength, int level)
+static void Knock(int ms, int strength)
 {
     @autoreleasepool
     {
@@ -226,6 +256,11 @@ void NxAndroid_RumbleStart(int where, int ms, int strength, int level)
     }
 }
 
+void NxAndroid_RumbleStart(int where, int ms, int strength, int level)
+{
+    dispatch_async(KnockQueue(), ^{ Knock(ms, strength); });
+}
+
 void NxAndroid_RumbleEnd(void)
 {
     /* (A knock plays out: it is a tenth of a second.) */
@@ -233,8 +268,10 @@ void NxAndroid_RumbleEnd(void)
 
 void NxAndroid_RumbleStop(void)
 {
-    [sEngine stopWithCompletionHandler:nil];
-    sEngineOn = false;
+    dispatch_async(KnockQueue(), ^{
+        [sEngine stopWithCompletionHandler:nil];
+        sEngineOn = false;
+    });
 }
 
 /* ── HTTPS (nx_http.h) ────────────────────────────────────────────────── */

@@ -2964,6 +2964,7 @@ static void DrawPanel(float t)
     NxGfx_ClearColour(0, 0, 0, 0);
     FeDraw_BeginOver(tex, width, height, w, h);
     FeUi_BeginFrame(w, h, S.panel.unit, S.clock, S.last.field);
+    gFeUi.foot = 0; /* (the machine's screen, not the phone's) */
     bool evo = S.screen == FE_BOARD_EVO;
     FeCol top = evo ? FE_HEX(0x176049, 1) : FE_HEX(0x24407f, 1), bottom = evo ? FE_HEX(0x071f24, 1) : FE_HEX(0x0a1330, 1);
     /* The screen comes on as the camera nears it: a line of light that
