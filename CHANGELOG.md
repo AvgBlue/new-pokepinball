@@ -3,6 +3,20 @@
 All notable changes for players and for people building the project. Contributors are credited
 on the change they made.
 
+## Unreleased
+
+### Changed
+
+- With a finger, every question is answered the same way: yes above and no right under it, as large as
+  each other, at the bottom or, with the screen on its side, by the right thumb. Yes is blue, or red if
+  something is lost for good (deleting, quitting without saving). They were side by side or apart, in
+  either order and of many sizes. The evolution choice's Stage, which answers nothing, is a small button
+  on the card. With a controller or a keyboard nothing changes. By @AvgBlue.
+
+### Fixed
+
+- With a finger, Cancel works while the options wait for the button to set.
+
 ## 2.0.3 — December 2026
 
 ### Added
