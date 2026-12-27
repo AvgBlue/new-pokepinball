@@ -151,6 +151,16 @@ Output: `ios_port/build/PokePinball`, a folder with everything in it. Copy it to
 `PokePinball.xcodeproj` with Xcode 27.1 or later (the folding iPhone's calls are in its SDK), choose your team in *Signing & Capabilities* and run it on the iPhone.
 [ios_port/README.md](../ios_port/README.md) says how it is made and what it does not have.
 
+That is needed once. From then on the Mac makes the project again by itself, with the code of the clone it has there
+(run the bootstrap first) and what was generated on Linux:
+
+```bash
+python3 ios_port/scripts/make_xcode.py --from ios_port/build/PokePinball
+```
+
+Edit the clone's files, not the project's: what is changed inside it is lost. The team chosen in Xcode is kept. When the
+art, the texts, the shaders or the game's data change, the project has to come from Linux again.
+
 The script also makes `switch_port/build/host-import-phone/pinballnx`: the iPhone's renderer and screens on Linux
 (`make PHONE=1`), to try a change without a Mac.
 

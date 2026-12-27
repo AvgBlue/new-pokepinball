@@ -2,6 +2,14 @@
 """The Xcode project of the iPhone's build, whole: open it and run.
 
   make_xcode.py UPSTREAM DATA_DIR OUT
+  make_xcode.py --from PROJECT [OUT]    (on the Mac)
+
+--from makes it with today's code and what PROJECT, made on Linux once, has of
+what is generated there (art, shaders, texts, tables, the game's data), with a
+word if that may have changed since. It needs nothing but Python. OUT is PROJECT
+itself if not given. Only the files that are different are written, so Xcode
+compiles only those, and the team chosen in Xcode is kept. What is edited inside
+OUT is lost: edit the repository's files.
 
 UPSTREAM is build/upstream with the host build made (PHONE=1), DATA_DIR the
 game's data as Mach-O assembly without the ROM's bytes (elf2macho.py). What
@@ -19,7 +27,14 @@ returns {'defines': [], 'headers': [], 'ldflags': []} for the target.
 """
 import glob, hashlib, importlib.util, os, re, shutil, subprocess, sys
 
-UP, DATA, OUT = (os.path.abspath(p) for p in sys.argv[1:4])
+HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+FROM = None
+if sys.argv[1:2] == ['--from'] and len(sys.argv) in (3, 4):
+    UP, DATA, FROM, OUT = HERE, None, os.path.abspath(sys.argv[2]), os.path.abspath(sys.argv[-1])
+elif len(sys.argv) == 4:
+    UP, DATA, OUT = (os.path.abspath(p) for p in sys.argv[1:4])
+else:
+    sys.exit(__doc__)
 SP = f'{UP}/switch_port'
 GEN = f'{SP}/build/host-import-phone'
 WRAPPED = ('m4aSongNumStart m4aSongNumStartOrChange m4aSongNumStartOrContinue m4aSongNumStop m4aSongNumContinue '
@@ -42,10 +57,23 @@ def read(p):
     return open(p, encoding='utf-8', errors='surrogateescape').read()
 
 
-def write(p, text):
+WRITTEN, CHANGED = set(), []  # every file of this run, and those that were not already so
+
+
+def put(p, data):
+    WRITTEN.add(os.path.normpath(p))
+    if os.path.isfile(p):
+        with open(p, 'rb') as f:
+            if f.read() == data:
+                return
+    CHANGED.append(os.path.relpath(p, OUT))
     os.makedirs(os.path.dirname(p), exist_ok=True)
-    with open(p, 'w', encoding='utf-8', errors='surrogateescape') as f:
-        f.write(text)
+    with open(p, 'wb') as f:
+        f.write(data)
+
+
+def write(p, text):
+    put(p, text.encode('utf-8', 'surrogateescape'))
 
 
 def defines(text):
@@ -63,12 +91,124 @@ def wrap(text, keep=()):
 
 
 def copy(src, dst):
-    os.makedirs(os.path.dirname(dst), exist_ok=True)
-    shutil.copyfile(src, dst)
+    with open(src, 'rb') as f:
+        put(dst, f.read())
+
+
+def copytree(src, dst):
+    for path in glob.glob(f'{src}/**/*', recursive=True):
+        if os.path.isfile(path):
+            copy(path, f'{dst}/{os.path.relpath(path, src)}')
+
+
+def generated(S):
+    """What the Linux build made: a refresh leaves it as it is."""
+    G = f'{OUT}/Generated'
+    for p in glob.glob(f'{SP}/build/tables/*.h') + glob.glob(f'{GEN}/*.h'):
+        base = os.path.basename(p)
+        if base in ('nx_gl_aliases.h', 'ram_aliases.h', 'fe_dex_data.h'):
+            continue
+        # Nothing of the original's art, not even in a branch not compiled.
+        r = subprocess.run(['unifdef', '-DROM_IMPORT', p], capture_output=True)
+        if r.returncode > 1:
+            sys.exit(f'unifdef {p}: {r.stderr.decode()}')
+        os.makedirs(G, exist_ok=True)
+        open(f'{G}/{base}', 'wb').write(r.stdout)
+    for n in ('fe_art.c', 'fe_text_tables.c', 'fe_credits_data.c', 'fe_news_data.c', 'nx_shaders_gles30.c'):
+        copy(f'{GEN}/{n}', f'{S}/Generated/{n}')
+    # gMain's fields as names of their own (gen_ram_symbols64.py), Apple's way.
+    text = read(f'{GEN}/ram_aliases.h')
+    a = re.findall(r'__asm__ volatile\("\.global (\w+)\\n\\t\.set \w+, gMain \+ %c0" :: "i"\((.*?)\)\);\n', text)
+    if len(a) < 5:
+        sys.exit('make_xcode: ram_aliases.h is not as expected')
+    head = text[:text.index('#if defined(__clang__)')]
+    write(f'{G}/ram_aliases.h', head + '__attribute__((used)) static void RamAliases(void)\n{\n' + ''.join(
+        f'    __asm__ volatile(".globl _{n}\\n\\t.alt_entry _{n}\\n\\t.set _{n}, _gMain + %c0" :: "i"({e}));\n'
+        for n, e in a) + '}\n')
+    # Data.
+    for p in glob.glob(f'{DATA}/*.s'):
+        write(f'{S}/Data/{os.path.basename(p)}', wrap_data(read(p)))
+    bss = ['/* sym_bss.txt\'s buffers, in the original\'s order (code runs from one into the next). */',
+           '\t.section __DATA,__nxram_b', '\t.p2align 5']
+    for line in read(f'{GEN}/ram_bss.s').splitlines()[3:]:
+        line = re.sub(r'\.global (\w+)', r'.globl _\1', line)
+        bss.append(re.sub(r'^(\w+):', r'_\1:', line))
+    write(f'{S}/Data/ram_bss.s', '\n'.join(bss) + '\n')
+    write(f'{S}/Generated/nx_game_ram.c', '''/* The game's own memory, whole, for an import to put back after playing it
+ * (bridge/nx_rom_record.c): the two sections its variables are in. */
+#include <stdint.h>
+
+extern unsigned char kFrom0[] __asm("section$start$__DATA$__nxram_b"), kTo0[] __asm("section$end$__DATA$__nxram_b");
+extern unsigned char kFrom1[] __asm("section$start$__DATA$__nxram_d"), kTo1[] __asm("section$end$__DATA$__nxram_d");
+
+struct
+{
+    unsigned char *start;
+    uint64_t size;
+} gRomGameRam[2] = {{kFrom0, 0}, {kFrom1, 0}};
+const uint64_t gRomGameRamCount = 2;
+
+__attribute__((constructor)) static void Measure(void)
+{
+    gRomGameRam[0].size = (uint64_t)(kTo0 - kFrom0);
+    gRomGameRam[1].size = (uint64_t)(kTo1 - kFrom1);
+}
+''')
+    for n in ('menu.pack', 'sfx.pack', 'music.pack'):
+        copy(f'{GEN}/{n}', f'{OUT}/Resources/{n}')
+    icon(f'{SP}/icon/icon.jpg')
+    # (The commit, to tell later whether any of this has changed since.)
+    r = subprocess.run(['git', '-C', UP, 'rev-parse', 'HEAD'], capture_output=True, text=True)
+    write(f'{OUT}/made_from.txt', (r.stdout.strip() if r.returncode == 0 else 'unknown') + ('\nwith an add-on' if ADDON else '') + '\n')
+
+
+KEPT = ('Generated', 'Sources/Generated', 'Sources/Data', 'Resources')
+
+
+def wrap_data(text):
+    """(The game's tables of functions name some of the wrapped ones.)"""
+    return re.sub(rf'(?<![\w$.])_({"|".join(WRAPPED)})(?![\w$.])', r'___wrap_\1', text)
+
+
+def taken():
+    """The same from the project given: what is wrapped already stays so."""
+    for folder in KEPT:
+        for path in glob.glob(f'{FROM}/{folder}/**/*', recursive=True):
+            to = f'{OUT}/{os.path.relpath(path, FROM)}'
+            if folder == 'Sources/Data':
+                write(to, wrap_data(read(path)))
+            elif os.path.isfile(path):
+                copy(path, to)
+    write(f'{OUT}/made_from.txt', read(f'{FROM}/made_from.txt').split()[0] + ('\nwith an add-on' if ADDON else '') + '\n')
+
+
+# What makes that: a change in one of these may need the project made on Linux again.
+MAKERS = ('data/', 'graphics/', 'sound/', 'include/', 'src/data', 'src/m4a_tables.c', 'src/platform/m4a_tables.c', 'charmap.txt', 'tools/',
+          'switch_port/Makefile', 'switch_port/gameboy.mk', 'switch_port/shaders/', 'switch_port/texts/', 'switch_port/assets/', 'switch_port/art/',
+          'switch_port/tools/', 'switch_port/scripts/', 'switch_port/icon/', '3ds_port/tools/board/', 'ios_port/scripts/build_xcode.sh', 'ios_port/scripts/elf2macho.py')
+NOT_MAKERS = ('switch_port/tools/gb_board/', 'switch_port/scripts/check_')
+
+
+def stale():
+    """The files changed since the project was made that may have gone into what it keeps; None: it cannot be known."""
+    made = read(f'{OUT}/made_from.txt').split()[0]
+    if not shutil.which('git'):
+        return None
+    git = lambda *a: subprocess.run(['git', '-C', UP, *a], capture_output=True, text=True)
+    # (In the public tree UP is a checkout of the decompilation, whose history says nothing of the port.)
+    if git('cat-file', '-e', f'{made}:ios_port/scripts/make_xcode.py').returncode != 0:
+        return None
+    return [n for n in git('diff', '--name-only', made).stdout.split('\n') if n.startswith(MAKERS) and not n.startswith(NOT_MAKERS)]
 
 
 def main():
-    if os.path.exists(OUT):
+    if FROM:
+        for n in (*KEPT, f'{NAME}.xcodeproj/project.pbxproj', 'made_from.txt'):
+            if not os.path.exists(f'{FROM}/{n}'):
+                sys.exit(f'make_xcode: {FROM} is not a project made on Linux: {n} is not there')
+        if 'with an add-on' in read(f'{FROM}/made_from.txt') and not ADDON:
+            sys.exit(f'make_xcode: {FROM} has an add-on: a project without one is not made from it')
+    elif os.path.exists(OUT):
         shutil.rmtree(OUT)
     S = f'{OUT}/Sources'
     ram = '#pragma clang section bss="__DATA,__nxram_b" data="__DATA,__nxram_d"\n'
@@ -121,7 +261,7 @@ def main():
         text = re.sub(r'#include "([^"]+)"', lambda m: f'#include "{os.path.relpath(os.path.join(here, m[1]), M + "/src")}"'
                       if os.path.exists(os.path.join(here, m[1])) else m[0], text)
         write(f'{S}/GameBoy/mgba_{name}', head + f'#line 1 "{name}"\n' + text)
-    shutil.copytree(f'{M}/include', f'{OUT}/Headers/ThirdParty/mgba')
+    copytree(f'{M}/include', f'{OUT}/Headers/ThirdParty/mgba')
     for path in glob.glob(f'{M}/src/**/*.h', recursive=True):
         copy(path, f'{OUT}/Headers/ThirdParty/mgba/' + os.path.relpath(path, f'{M}/src'))
     for n in ('gb_board', 'gb_physics', 'gb_cry'):
@@ -133,75 +273,33 @@ def main():
         copy(path, f'{S}/iPhone/{os.path.basename(path)}')
     # Headers.
     I = f'{OUT}/Headers'
-    shutil.copytree(f'{UP}/include', f'{I}/Game')
-    shutil.copytree(f'{SP}/include', f'{I}/Port')
+    copytree(f'{UP}/include', f'{I}/Game')
+    copytree(f'{SP}/include', f'{I}/Port')
     for p in glob.glob(f'{UP}/ios_port/include/*'):
         copy(p, f'{I}/iPhone/{os.path.basename(p)}')
     copy(f'{UP}/android_port/include/nx_android.h', f'{I}/iPhone/nx_android.h')
-    shutil.copytree(f'{SP}/third_party/stb_vorbis', f'{I}/ThirdParty/stb_vorbis')
-    G = f'{OUT}/Generated'
-    for p in glob.glob(f'{SP}/build/tables/*.h') + glob.glob(f'{GEN}/*.h'):
-        base = os.path.basename(p)
-        if base in ('nx_gl_aliases.h', 'ram_aliases.h', 'fe_dex_data.h'):
-            continue
-        # Nothing of the original's art, not even in a branch not compiled.
-        r = subprocess.run(['unifdef', '-DROM_IMPORT', p], capture_output=True)
-        if r.returncode > 1:
-            sys.exit(f'unifdef {p}: {r.stderr.decode()}')
-        os.makedirs(G, exist_ok=True)
-        open(f'{G}/{base}', 'wb').write(r.stdout)
-    for n in ('fe_art.c', 'fe_text_tables.c', 'fe_credits_data.c', 'fe_news_data.c', 'nx_shaders_gles30.c'):
-        copy(f'{GEN}/{n}', f'{S}/Generated/{n}')
-    # gMain's fields as names of their own (gen_ram_symbols64.py), Apple's way.
-    text = read(f'{GEN}/ram_aliases.h')
-    a = re.findall(r'__asm__ volatile\("\.global (\w+)\\n\\t\.set \w+, gMain \+ %c0" :: "i"\((.*?)\)\);\n', text)
-    if len(a) < 5:
-        sys.exit('make_xcode: ram_aliases.h is not as expected')
-    head = text[:text.index('#if defined(__clang__)')]
-    write(f'{G}/ram_aliases.h', head + '__attribute__((used)) static void RamAliases(void)\n{\n' + ''.join(
-        f'    __asm__ volatile(".globl _{n}\\n\\t.alt_entry _{n}\\n\\t.set _{n}, _gMain + %c0" :: "i"({e}));\n'
-        for n, e in a) + '}\n')
-    # Data.
-    # (Its tables of functions name some of the wrapped ones.)
-    for p in glob.glob(f'{DATA}/*.s'):
-        write(f'{S}/Data/{os.path.basename(p)}',
-              re.sub(rf'(?<![\w$.])_({"|".join(WRAPPED)})(?![\w$.])', r'___wrap_\1', read(p)))
-    bss = ['/* sym_bss.txt\'s buffers, in the original\'s order (code runs from one into the next). */',
-           '\t.section __DATA,__nxram_b', '\t.p2align 5']
-    for line in read(f'{GEN}/ram_bss.s').splitlines()[3:]:
-        line = re.sub(r'\.global (\w+)', r'.globl _\1', line)
-        bss.append(re.sub(r'^(\w+):', r'_\1:', line))
-    write(f'{S}/Data/ram_bss.s', '\n'.join(bss) + '\n')
-    write(f'{S}/iPhone/nx_game_ram.c', '''/* The game's own memory, whole, for an import to put back after playing it
- * (bridge/nx_rom_record.c): the two sections its variables are in. */
-#include <stdint.h>
-
-extern unsigned char kFrom0[] __asm("section$start$__DATA$__nxram_b"), kTo0[] __asm("section$end$__DATA$__nxram_b");
-extern unsigned char kFrom1[] __asm("section$start$__DATA$__nxram_d"), kTo1[] __asm("section$end$__DATA$__nxram_d");
-
-struct
-{
-    unsigned char *start;
-    uint64_t size;
-} gRomGameRam[2] = {{kFrom0, 0}, {kFrom1, 0}};
-const uint64_t gRomGameRamCount = 2;
-
-__attribute__((constructor)) static void Measure(void)
-{
-    gRomGameRam[0].size = (uint64_t)(kTo0 - kFrom0);
-    gRomGameRam[1].size = (uint64_t)(kTo1 - kFrom1);
-}
-''')
-    for n in ('menu.pack', 'sfx.pack', 'music.pack'):
-        copy(f'{GEN}/{n}', f'{OUT}/Resources/{n}')
+    copytree(f'{SP}/third_party/stb_vorbis', f'{I}/ThirdParty/stb_vorbis')
+    taken() if FROM else generated(S)
     for n in ('NOTICE.md', 'MODELS.md', 'LICENSE-PORT.md', 'PROVENANCE.md'):
         copy(f'{UP}/{n}', f'{OUT}/Licences/{n}')
-    shutil.copytree(f'{UP}/licenses', f'{OUT}/Licences/licenses')
-    icon(f'{SP}/icon/icon.jpg')
+    copytree(f'{UP}/licenses', f'{OUT}/Licences/licenses')
     if ADDON:
         EXTRA.update(ADDON.add(sys.modules[__name__]))
     copy(f'{UP}/ios_port/README.md', f'{OUT}/README.md')
     project()
+    if FROM:
+        for folder in ('Sources', 'Headers', 'Licences', 'Generated', 'Resources'):
+            for path in glob.glob(f'{OUT}/{folder}/**/*', recursive=True):
+                if os.path.isfile(path) and os.path.normpath(path) not in WRITTEN:
+                    os.remove(path)
+                    CHANGED.append(f'{os.path.relpath(path, OUT)} (no longer there)')
+        print(f'{len(CHANGED)} files changed' + ''.join(f'\n  {n}' for n in CHANGED[:20]) + ('\n  ...' if len(CHANGED) > 20 else ''))
+        old = stale()
+        if old is None:
+            print('Whether the art, the texts or the shaders have changed since the project was made cannot be told here.')
+        elif old:
+            print('These may have changed what Linux generates. If they did, the project has to be made there again:\n  '
+                  + '\n  '.join(old[:20]) + (f'\n  and {len(old) - 20} more' if len(old) > 20 else ''))
 
 
 def icon(source):
@@ -263,6 +361,9 @@ PLIST = '''<?xml version="1.0" encoding="UTF-8"?>
 
 def project():
     write(f'{OUT}/Info.plist', PLIST)
+    # What was chosen in Xcode, in a project that is made again: who signs, and the app's identifier.
+    old = next((read(p) for p in (f'{d}/{NAME}.xcodeproj/project.pbxproj' for d in (OUT, FROM)) if os.path.exists(p)), '') if FROM else ''
+    team, bundle = (re.search(rf'\b{n} = ("[^"]*"|[^;"]+);', old) for n in ('DEVELOPMENT_TEAM', 'PRODUCT_BUNDLE_IDENTIFIER'))
     def uid(name):
         return hashlib.md5(name.encode()).hexdigest()[:24].upper()
     names = ['project', 'target', 'main', 'products', 'app', 'plist', 'sources', 'frameworks', 'resources',
@@ -289,7 +390,7 @@ def project():
     target = {
         'ASSETCATALOG_COMPILER_APPICON_NAME': 'AppIcon', 'CODE_SIGN_STYLE': 'Automatic', 'INFOPLIST_FILE': 'Info.plist',
         'GENERATE_INFOPLIST_FILE': 'NO', 'MARKETING_VERSION': VERSION, 'CURRENT_PROJECT_VERSION': '1',
-        'PRODUCT_BUNDLE_IDENTIFIER': os.environ.get('IOS_BUNDLE_ID', 'com.example.pokepinball'), 'PRODUCT_NAME': 'PokePinball',
+        'PRODUCT_BUNDLE_IDENTIFIER': os.environ.get('IOS_BUNDLE_ID') or (bundle[1] if bundle else 'com.example.pokepinball'), 'PRODUCT_NAME': 'PokePinball',
         'SWIFT_OBJC_BRIDGING_HEADER': 'Headers/iPhone/NxBridge.h', 'DEAD_CODE_STRIPPING': 'YES', 'ENABLE_BITCODE': 'NO',
         'SUPPORTED_PLATFORMS': '"iphoneos iphonesimulator"', 'SUPPORTS_MACCATALYST': 'NO', 'ENABLE_TESTABILITY': 'NO',
         'LD_RUNPATH_SEARCH_PATHS': '"$(inherited) @executable_path/Frameworks"',
@@ -303,6 +404,8 @@ def project():
         # The game's arithmetic and its renderer want this in Debug too.
         'GCC_OPTIMIZATION_LEVEL': '2',
     }
+    if team:
+        target['DEVELOPMENT_TEAM'] = team[1]
     def conf(u, name, d):
         return (f'\t\t{u} /* {name} */ = {{\n\t\t\tisa = XCBuildConfiguration;\n\t\t\tbuildSettings = {{\n'
                 + ''.join(f'\t\t\t\t{k} = {v};\n' for k, v in sorted(d.items())) + f'\t\t\t}};\n\t\t\tname = {name};\n\t\t}};\n')
