@@ -8,8 +8,8 @@ game's data, packs made from it, secrets and paths of a computer.
 
 DIR is the public repository (a clone or an exported folder); PACKAGE is what a
 release hands out: the Windows ZIP, the Linux AppImage, the Android APK, the
-Switch NRO (its program and the files of its RomFS), or one of the game's .pack
-files. Every file inside a package is checked as a file of its own.
+Switch NRO (its program and the files of its RomFS), the iPhone's IPA, the Mac's
+disk image (it needs 7-Zip), or one of the game's .pack files. Every file inside a package is checked as a file of its own.
 
 What fails, everywhere:
 
@@ -592,6 +592,8 @@ def open_package(path: Path, work: Path) -> list[tuple[str, bytes]]:
         return open_nro(data, name)
     if data[:4] == b"\x7fELF" and (name.endswith(".AppImage") or data[8:11] == b"AI\x02"):
         return open_appimage(path, data, work)
+    if name.endswith(".dmg") or data[-512:-508] == b"koly":
+        return open_dmg(path, work)
     return [(name, data)]  # one file: a pack, a program
 
 
@@ -675,11 +677,30 @@ def open_appimage(path: Path, data: bytes, work: Path) -> list[tuple[str, bytes]
     return out
 
 
+def open_dmg(path: Path, work: Path) -> list[tuple[str, bytes]]:
+    """Every file of a disk image (Apple's, compressed), by 7-Zip."""
+    root = work / "dmg"
+    tool = shutil.which("7z") or shutil.which("7zz")
+    if not tool:
+        raise PackageError("a disk image needs 7-Zip (7z) to be opened")
+    done = subprocess.run([tool, "x", "-y", "-snl-", "-o" + str(root), str(path.resolve())], capture_output=True, text=True)
+    out = [("%s:%s" % (path.name, p.relative_to(root).as_posix()), p.read_bytes())
+           for p in (sorted(root.rglob("*")) if root.is_dir() else []) if p.is_file() and not p.is_symlink()]
+    # (7-Zip may complain of the link to /Applications; what has to be there is the app, whole.)
+    names = [n for n, _ in out]
+    if done.returncode > 2 or not any(n.endswith(".app/Contents/Info.plist") for n in names) \
+            or not any("/Contents/MacOS/" in n for n in names):
+        raise PackageError("could not open the disk image: %s" % (done.stderr.strip()[-300:] or "no app in it"))
+    if any(w in done.stdout + done.stderr for w in ("Data Error", "CRC Failed", "Unsupported Method", "Unexpected end")):
+        raise PackageError("the disk image is damaged, or 7-Zip cannot read it")
+    return out
+
+
 # ── Command ──────────────────────────────────────────────────────────────
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("packages", nargs="*", type=Path, help="ZIP, AppImage, APK, NRO or .pack to audit")
+    ap.add_argument("packages", nargs="*", type=Path, help="ZIP, AppImage, APK, NRO, IPA, DMG or .pack to audit")
     ap.add_argument("--repo", type=Path, action="append", default=[], help="a repository tree to audit")
     ap.add_argument("--strict", action="store_true", help="fail on warnings too")
     ap.add_argument("--rom", type=Path, help="also fail on any run of this ROM's bytes (local use only)")

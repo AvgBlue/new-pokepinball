@@ -3,7 +3,7 @@
 All notable changes for players and for people building the project. Contributors are credited
 on the change they made.
 
-## Unreleased
+## 2.0.2 — December 2026
 
 ### Added
 
@@ -16,14 +16,15 @@ on the change they made.
   below the cabinet's screen, large enough for a thumb, upright too. By @AvgBlue (pull request #6).
   On an upright screen, fewer and larger cards fill the cabinet's, with larger letters.
 - The ROMs can be chosen inside a `.zip`, without unpacking them first. By @Aljenci (pull request #3).
-- iPhone and iPad: a GitHub Actions workflow makes an unsigned IPA, without a Mac
+- iOS: iPhone and iPad, with iOS 17 or later. It fills the folding iPhone's inner screen, and half folded
+  the table is above and the controls below. The IPA is not signed: whoever installs it signs it with their
+  own Apple account ([how](docs/INSTALL.md#ios-iphone-and-ipad)). It does not look for new versions. By
+  @appgamerside (pull request #4).
+- The IPA can also be made by yourself, on a Mac or by a GitHub Actions workflow
   ([how](ios_port/README.md#an-unsigned-ipa-with-github-actions)). By @Kristianesp (pull request #9).
-- iPhone and iPad, to be built by yourself: a script makes the Xcode project on Linux, and a Mac installs
-  it ([BUILDING](docs/BUILDING.md#7-iphone-and-ipad-xcode-project)). It fills the folding iPhone's inner
-  screen, and half folded the table is above and the controls below. There is no package to install
-  yet, and it does not look for new versions. By @appgamerside (pull request #4).
-- macOS: the desktop game as an app for Apple Silicon (macOS 11 or later), in a disk image that is
-  not notarized, built on a Mac or by a GitHub Actions workflow. Beta. By @Kristianesp (pull request #8).
+- macOS: the desktop game as an app for Apple Silicon (macOS 11 or later). The disk image is not notarized
+  ([how to open it](docs/INSTALL.md#macos)), and the game does not look for new versions. By @Kristianesp
+  (pull request #8).
 
 ### Changed
 

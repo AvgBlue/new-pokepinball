@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Looks for the game in what a ROM_DATA=import build gives: nothing of the ROM
 # may be in it.
-#   switch_port/scripts/audit_rom.sh FILE...    (executable, NRO, pack, APK, AppImage)
+#   switch_port/scripts/audit_rom.sh FILE...    (executable, NRO, pack, APK, AppImage, IPA, DMG)
 # without files: the Linux build's, and the NRO, the APK, the Windows ZIP's
 # program and the AppImage if they are there.
 # ROM: the ROM (default: the one the repository builds).
@@ -75,6 +75,16 @@ for f in "$@"; do
             for pack in intro.pack boards.pack room.pack dex.pack models.pack models-gb.pack game.pack; do
                 [ ! -e "$dir/squashfs-root/usr/bin/$pack" ] || { echo "$f has $pack"; exit 1; }
             done
+            while IFS= read -r inside; do files+=("$inside"); done < <(find "$dir" -type f -size +23c) ;;
+        *.ipa | *.dmg)
+            dir="$WORK/$(basename "$f")"
+            mkdir "$dir"
+            # (7-Zip may complain of a disk image's link to /Applications: the app is asked for below.)
+            case $f in *.ipa) unzip -q "$f" -d "$dir" ;; *) 7z x -y -snl- "-o$dir" "$f" >/dev/null 2>&1 || true ;; esac
+            [ -n "$(find "$dir" -path '*.app/*' -name Info.plist)" ] || { echo "$f: no app could be taken out of it"; exit 1; }
+            had="$(find "$dir" -name intro.pack -o -name boards.pack -o -name room.pack -o -name dex.pack -o -name models.pack \
+                -o -name models-gb.pack -o -name game.pack)"
+            [ -z "$had" ] || { echo "$f has $(basename "$had")"; exit 1; }
             while IFS= read -r inside; do files+=("$inside"); done < <(find "$dir" -type f -size +23c) ;;
         *) files+=("$f") ;;
     esac

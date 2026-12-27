@@ -5,8 +5,8 @@ or later), on OpenGL 4.1 core, built with `ROM_DATA=import`: it carries none of 
 for the player's ROM on its first run. It comes as a disk image with the app, signed ad hoc and
 **not notarized** (that takes a paid Apple developer account).
 
-**State: beta.** Tried briefly, and worked, on a Mac mini M6 with macOS 27.0.1 (built on 2.0.1;
-this version, on `dev`, not yet on a Mac).
+Tried, and worked, on a Mac mini M6 with macOS 27.0.1 (built on 2.0.1) and on a Mac with an
+M1 and macOS 26.6.2 (2.0.2).
 
 ## Building, on a Mac
 
@@ -136,5 +136,5 @@ Full screen: the option in the game, the window's green button or Ctrl+Cmd+F.
 
 - Apple Silicon only, not Intel Macs.
 - OpenGL 4.1, the newest that Apple has (and deprecated by Apple).
-- No official package yet: neither `release.sh` nor the workflow makes one for macOS.
+- The official disk image is made on a Mac, apart from the others: `release.sh` only takes it (`APPLE=DIR`).
 - It does not update itself nor look for new versions: build or get the new disk image.

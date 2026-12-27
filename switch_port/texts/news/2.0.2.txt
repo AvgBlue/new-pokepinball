@@ -1,0 +1,78 @@
+# 2.0.2: since 2.0.1. (1.0.0.txt says how this file is written.)
+
+[en]
+The shop and the evolution choice open on the machine's own screen, with larger cards on an upright phone.
+The ROM can be chosen inside a ZIP, without unpacking it first.
+Red and Blue: the classic soundtrack is now the Game Boy Color game's own, from your ROM.
+Red and Blue: a side lane counts even if the ball goes elsewhere in between, as in the old game.
+Red and Blue: the slot gives prizes of the old game instead of coins, and Pichu guards the right side.
+Red and Blue: when a travel starts, the arrows point only at the side that counts.
+android: The system's bars no longer stay over the game when you come back from another app.
+New version for macOS: macOS 11 or later, on Apple Silicon.
+New version for iOS: iOS 17 or later, on iPhone and iPad.
+
+[es]
+La tienda y la elección de evolución salen en la pantalla de la máquina, con cartas más grandes en vertical.
+Se puede elegir la ROM dentro de un ZIP, sin descomprimirlo antes.
+Red y Blue: la banda sonora clásica es ahora la del juego de Game Boy Color, sacada de tu ROM.
+Red y Blue: un carril lateral cuenta aunque la bola pase antes por otro sitio, como en el juego antiguo.
+Red y Blue: la tragaperras da premios del juego antiguo en vez de monedas, y Pichu protege el lado derecho.
+Red y Blue: al empezar un viaje, las flechas señalan solo el lado que cuenta.
+android: Las barras del sistema ya no se quedan sobre el juego al volver de otra aplicación.
+Nueva versión para macOS: macOS 11 o posterior, con Apple Silicon.
+Nueva versión para iOS: iOS 17 o posterior, en iPhone y iPad.
+
+[fr]
+La boutique et le choix de l'évolution s'ouvrent sur l'écran de la machine, avec de plus grandes cartes à la verticale.
+La ROM peut être choisie dans un ZIP, sans le décompresser.
+Red et Blue : la bande-son classique est maintenant celle du jeu Game Boy Color, tirée de votre ROM.
+Red et Blue : un couloir latéral compte même si la bille passe ailleurs entre-temps, comme dans l'ancien jeu.
+Red et Blue : la machine à sous donne des prix de l'ancien jeu, plus de pièces, et Pichu garde le côté droit.
+Red et Blue : au début d'un voyage, les flèches n'indiquent que le côté qui compte.
+android: Les barres du système ne restent plus sur le jeu au retour d'une autre application.
+Nouvelle version pour macOS : macOS 11 ou plus, sur Apple Silicon.
+Nouvelle version pour iOS : iOS 17 ou plus, sur iPhone et iPad.
+
+[de]
+Shop und Entwicklungswahl erscheinen auf dem Bildschirm des Automaten, im Hochformat mit größeren Karten.
+Die ROM lässt sich in einer ZIP-Datei auswählen, ohne sie zu entpacken.
+Red und Blue: Der klassische Soundtrack ist jetzt der des Game-Boy-Color-Spiels, aus deiner ROM.
+Red und Blue: Eine Seitenbahn zählt auch, wenn der Ball zwischendurch woanders war, wie im alten Spiel.
+Red und Blue: Der Automat gibt Preise des alten Spiels statt Münzen, und Pichu bewacht die rechte Seite.
+Red und Blue: Beginnt eine Reise, zeigen die Pfeile nur auf die Seite, die zählt.
+android: Die Systemleisten bleiben nach der Rückkehr aus einer anderen App nicht mehr über dem Spiel.
+Neue Version für macOS: ab macOS 11, mit Apple Silicon.
+Neue Version für iOS: ab iOS 17, auf iPhone und iPad.
+
+[it]
+Il negozio e la scelta dell'evoluzione si aprono sullo schermo della macchina, con carte più grandi in verticale.
+Si può scegliere la ROM dentro uno ZIP, senza estrarla prima.
+Red e Blue: la colonna sonora classica ora è quella del gioco per Game Boy Color, presa dalla tua ROM.
+Red e Blue: una corsia laterale conta anche se la palla passa altrove nel mezzo, come nel vecchio gioco.
+Red e Blue: la slot dà premi del vecchio gioco invece di monete, e Pichu protegge il lato destro.
+Red e Blue: quando inizia un viaggio, le frecce indicano solo il lato che conta.
+android: Le barre del sistema non restano più sopra il gioco quando torni da un'altra app.
+Nuova versione per macOS: macOS 11 o successivo, con Apple Silicon.
+Nuova versione per iOS: iOS 17 o successivo, su iPhone e iPad.
+
+[pt-BR]
+A loja e a escolha de evolução abrem na tela da máquina, com cartas maiores na vertical.
+A ROM pode ser escolhida dentro de um ZIP, sem descompactar antes.
+Red e Blue: a trilha sonora clássica agora é a do jogo de Game Boy Color, tirada da sua ROM.
+Red e Blue: uma pista lateral conta mesmo que a bola passe por outro lugar no meio, como no jogo antigo.
+Red e Blue: o caça-níqueis dá prêmios do jogo antigo em vez de moedas, e Pichu protege o lado direito.
+Red e Blue: quando uma viagem começa, as setas apontam só para o lado que conta.
+android: As barras do sistema não ficam mais sobre o jogo quando você volta de outro app.
+Nova versão para macOS: macOS 11 ou posterior, com Apple Silicon.
+Nova versão para iOS: iOS 17 ou posterior, no iPhone e no iPad.
+
+[ja]
+ショップと、どの進化をえらぶかが、マシンの画面に出るようになりました。たて画面ではカードが大きくなります。
+ZIPファイルの中のROMを、そのままえらべるようになりました。
+レッドとブルー：クラシックの曲が、ROMに入っているゲームボーイカラー版のものになりました。
+レッドとブルー：横のレーンは、とちゅうでボールがほかを通っても、元のゲームのように数えます。
+レッドとブルー：スロットはコインのかわりに元のゲームのしょうひんが出ます。右がわはピチューが守ります。
+レッドとブルー：旅立ちのとき、やじるしは数えるほうのレーンだけをさします。
+android: ほかのアプリからもどったとき、システムのバーがゲームの上にのこらなくなりました。
+macOS版ができました（macOS 11から、Apple Silicon）。
+iOS版ができました（iOS 17から、iPhone・iPad）。

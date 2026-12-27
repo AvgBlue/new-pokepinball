@@ -42,8 +42,12 @@ void NxFold_Frame(int w, int h, bool controls)
             NxFold_Set(true, w * 0.49f, 0, w * 0.02f, (float)h);
         else
             NxFold_Set(false, 0, 0, 0, 0);
-        if (getenv("PINBALL_INSET_TOP") != NULL)
-            NxFold_SetInsets((float)atof(getenv("PINBALL_INSET_TOP")), 0, 0, 0);
+        {
+            const char *top = getenv("PINBALL_INSET_TOP"), *bottom = getenv("PINBALL_INSET_BOTTOM");
+
+            if (top != NULL || bottom != NULL)
+                NxFold_SetInsets(top ? (float)atof(top) : 0, bottom ? (float)atof(bottom) : 0, 0, 0);
+        }
     }
 #endif
     F.screenWidth = w, F.screenHeight = h;

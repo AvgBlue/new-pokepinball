@@ -63,6 +63,10 @@
 #   EMBED=1           also the APK with the game's data, for the owner's own
 #                     devices, into OUT/own/: hashed there, never audited as public
 #                     and never to be published
+#   APPLE=DIR         also the packages that a Mac made: DIR has the disk image, the
+#                     IPA and MADE.txt (version, kind, commit and their SHA-256).
+#                     They have to be this version's, of this commit; they are
+#                     audited as the others, and are not in update.txt
 #   JOBS=N            parallel jobs (default: all cores)
 #
 # Exit status: 0 everything built (but what SKIP names), clean and signed; 1 a build or an audit
@@ -85,6 +89,8 @@ export MODELS_GB_PACK="$(realpath -m "${MODELS_GB_PACK:-$PORT/build/models/model
 # The key's path as Gradle will read it (from android_port/app, not from here).
 [ -z "${ANDROID_KEYSTORE:-}" ] || export ANDROID_KEYSTORE="$(realpath -m "$ANDROID_KEYSTORE")"
 [ -z "${UPDATE_KEY:-}" ] || UPDATE_KEY="$(realpath -m "$UPDATE_KEY")"
+[ -z "${APPLE:-}" ] || APPLE="$(realpath -m "$APPLE")"
+APPLE_PACKAGES=("$SLUG-macos-arm64.dmg" "$SLUG-ios-unsigned.ipa")
 DK="$PORT/docker/dk.sh"
 LOG="$OUT/logs"
 
@@ -183,10 +189,21 @@ if [ -n "${UPDATE_KEY:-}" ]; then
     [ "$public" = "$(sed -n 's/^GAME_UPDATE_KEY := //p' "$PORT/product.mk")" ] \
         || missing+=("UPDATE_KEY: not the private half of product.mk's GAME_UPDATE_KEY")
 fi
+if [ -n "${APPLE:-}" ]; then
+    command -v 7z >/dev/null || missing+=("7z, to look into the disk image")
+    made() { sed -n "s/^$1 //p" "$APPLE/MADE.txt" 2>/dev/null; }
+    [ "$(made version)" = "$VERSION" ] || missing+=("APPLE: its packages are of version $(made version), not $VERSION")
+    [ "$(made kind)" = "${OFFICIAL:-none}" ] || missing+=("APPLE: its packages are of kind $(made kind), not ${OFFICIAL:-none}")
+    [ "$(made commit)" = "$(git -C "${ROOT%/build/upstream}" rev-parse HEAD 2>/dev/null)" ] || missing+=("APPLE: its packages are of commit $(made commit), not of this one")
+    for p in "${APPLE_PACKAGES[@]}"; do
+        (cd "$APPLE" 2>/dev/null && grep -E "^[0-9a-f]{64}  $p\$" MADE.txt | sha256sum -c --status) || missing+=("APPLE: $p is not there, or is not the one MADE.txt names")
+    done
+fi
 if [ -n "$OFFICIAL" ]; then
     [ -z "${ONLINE_KEYS:-}" ] || export ONLINE_KEYS="$(realpath -m "$ONLINE_KEYS")"
     platforms=()
     for p in win:win appimage:linux switch:nx android:android; do in_skip "${p%:*}" || platforms+=("${p#*:}"); done
+    [ -z "${APPLE:-}" ] || platforms+=(mac ios)
     if [ ! -f "$PORT/online/scripts/build_key.py" ]; then
         missing+=("ONLINE=release: this tree does not have switch_port/online/")
     elif [ -z "${ONLINE_URL:-}" ] || [ -z "${ONLINE_KEYS:-}" ]; then
@@ -295,6 +312,9 @@ if ! skipped android; then
     fi
 fi
 
+# The Mac's: made there, taken as they are.
+[ -z "${APPLE:-}" ] || for p in "${APPLE_PACKAGES[@]}"; do take "$APPLE/$p"; done
+
 # 4. The audits, on what was made, at the same time: none writes where another reads.
 if [ ${#PACKAGES[@]} -gt 0 ]; then
     at_once release_audit python3 "$PORT/scripts/release_audit.py" "${PACKAGES[@]}" ${OFFICIAL:+--official} \
@@ -337,7 +357,7 @@ fi
 look_again
 [ -z "${ONLINE_TRIAL:-}$MOVED" ] || UPDATE_KEY=""
 UPDATES=()
-for p in "${PACKAGES[@]}"; do case "$p" in *-debugkey.apk) ;; *) UPDATES+=("$p") ;; esac; done
+for p in "${PACKAGES[@]}"; do case "$p" in *-debugkey.apk | *.dmg | *.ipa) ;; *) UPDATES+=("$p") ;; esac; done
 SIGNED="not made"
 if [ ${#UPDATES[@]} -gt 0 ] \
     && step update_txt python3 "$PORT/scripts/update_manifest.py" "$OUT/update.txt" "${UPDATES[@]}" ${UPDATE_KEY:+--key "$UPDATE_KEY"}; then
@@ -362,6 +382,7 @@ look_again
     debug) say "Android: SIGNED WITH THE DEBUG KEY (no ANDROID_KEYSTORE): not for publishing" ;;
     *) say "Android: $SIGNING" ;;
     esac
+    [ -z "${APPLE:-}" ] || say "macOS and iPhone: made on a Mac, of the same commit; not signed by Apple's"
     case "$SIGNED" in
     yes) say "Updates: update.txt is signed" ;;
     no) say "Updates: update.txt IS NOT SIGNED (no UPDATE_KEY): no game installs this release by itself" ;;

@@ -18,8 +18,6 @@ Pokémon Pinball: Ruby & Sapphire (la versión americana, código BPPE).
 La partida, los ajustes y lo que se prepara a partir de tu ROM se guardan en
 ~/Library/Application Support/new-pokepinball.
 
-Versión beta.
-
 ----------------------------------------------------------------------
 
 New Poké Pinball Ruby and Sapphire, for Apple Silicon Macs (macOS 11 or later)
@@ -40,5 +38,3 @@ The app carries nothing of the original game: at the start it asks for your own
 ROM of Pokémon Pinball: Ruby & Sapphire (the American version, code BPPE).
 Your save, settings and what is made from your ROM are kept in
 ~/Library/Application Support/new-pokepinball.
-
-Beta version.

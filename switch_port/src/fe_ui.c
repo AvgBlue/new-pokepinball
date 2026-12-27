@@ -16,7 +16,7 @@ FeUiFrame gFeUi;
  * designs have there already; in whole pixels, as a picture may need. */
 static void Covered(float unit, float *above, float *below)
 {
-#ifdef NX_IOS
+#if defined(NX_IOS) || defined(NX_PHONE_HOST) /* (there, PINBALL_INSET_TOP and _BOTTOM) */
     NxFoldInsets insets = NxFold_PictureInsets();
 
     *above = floorf(fmaxf(0, insets.top - 44 * unit)) / unit;

@@ -4,7 +4,7 @@
 
 # New Poké Pinball Ruby and Sapphire
 
-**The Game Boy Advance pinball, rebuilt in 3D for PC, Android and Nintendo Switch**
+**The Game Boy Advance pinball, rebuilt in 3D for PC, macOS, Android, iOS and Nintendo Switch**
 
 <a href="#download-and-install"><img src="https://img.shields.io/badge/Windows-0a5fb4?style=flat-square" height="24" alt="Windows"></a> <a href="#download-and-install"><img src="https://img.shields.io/badge/Linux-333333?style=flat-square&logo=linux&logoColor=white" height="24" alt="Linux"></a> <a href="#download-and-install"><img src="https://img.shields.io/badge/Android-2f8f4e?style=flat-square&logo=android&logoColor=white" height="24" alt="Android"></a> <a href="#download-and-install"><img src="https://img.shields.io/badge/Switch-c8102e?style=flat-square" height="24" alt="Nintendo Switch"></a>
 
@@ -132,6 +132,8 @@ Builds are published on the **[releases page](../../releases)**; these links are
 | Linux | [`new-pokepinball-linux-x86_64.AppImage`](../../releases/latest/download/new-pokepinball-linux-x86_64.AppImage) | x86-64, glibc 2.35 or later (Ubuntu 22.04, Debian 12, Fedora 36, SteamOS 3 or newer); OpenGL 4.3 |
 | Android | [`new-pokepinball-android.apk`](../../releases/latest/download/new-pokepinball-android.apk) | Android 8.0 or later, with OpenGL ES 3.1; arm64 phones and x86-64 |
 | Switch | [`new-pokepinball-import.nro`](../../releases/latest/download/new-pokepinball-import.nro) | A Switch that runs homebrew |
+| macOS | [`new-pokepinball-macos-arm64.dmg`](../../releases/latest/download/new-pokepinball-macos-arm64.dmg) | Apple Silicon (not Intel), macOS 11 or later |
+| iOS | [`new-pokepinball-ios-unsigned.ipa`](../../releases/latest/download/new-pokepinball-ios-unsigned.ipa) | iPhone or iPad with iOS 17 or later, and an Apple account to sign it with |
 
 > [!NOTE]
 > **The online ranking is only in the official builds**, the ones on the releases page.
@@ -143,6 +145,10 @@ Builds are published on the **[releases page](../../releases)**; these links are
 - **Android**: open the APK on the device and allow installing from that source.
 - **Switch**: copy the NRO into `/switch/` on the SD card. Open it from the homebrew menu **through a
   game** (hold R while you start any game), not from the album.
+- **macOS**: open the disk image and drag the app to Applications. Apple has not notarized it, so the first
+  time macOS blocks it: open **System Settings > Privacy & Security** and choose **Open Anyway**.
+- **iOS** (iPhone and iPad): the IPA is not signed. AltStore, SideStore, Sideloadly or iLoader sign it with your
+  Apple account and install it; with a free account it has to be installed again every 7 days.
 
 [docs/INSTALL.md](docs/INSTALL.md) has each one step by step, where your saves are kept, and the common
 problems.
@@ -192,7 +198,8 @@ The rest, and other keyboards and consoles: [docs/INSTALL.md](docs/INSTALL.md#co
 The game asks the releases page at each start whether there is a newer version, and says so on the
 title menu. If you agree, it downloads it, checks its signature and installs it; on Android the system
 asks you first. Your saves are kept. It can be turned off in **Options > Game**, and what each version
-changed is in [CHANGELOG.md](CHANGELOG.md).
+changed is in [CHANGELOG.md](CHANGELOG.md). On macOS and iOS it does not look for new versions:
+they are on the releases page.
 
 ## Building
 

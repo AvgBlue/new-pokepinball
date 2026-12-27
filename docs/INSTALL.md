@@ -18,7 +18,7 @@ Builds are on the repository's [releases page](../../../releases).
   `models-gb.pack`, for who adds the second ROM). Without one, on PC and Switch, download them on
   another device, from the addresses in [`switch_port/models.lock`](../switch_port/models.lock), and copy
   them into the game's data folder (below). A version of the game takes only its own.
-- **Graphics with OpenGL 4.3** on PC.
+- **Graphics with OpenGL 4.3** on a Windows or Linux PC.
 
 ## Windows
 
@@ -65,6 +65,30 @@ Android the models can only be downloaded for now: there is no way yet to give t
 
 Data folder: `sdmc:/switch/new-pokepinball`. Without a connection, copy `models.pack` there.
 
+## macOS
+
+1. Open `new-pokepinball-macos-arm64.dmg` and drag **New Pokepinball** to Applications.
+2. Open it. Apple has not notarized the app, so the first time macOS says that it cannot check it. Then go to
+   **System Settings > Privacy & Security** and choose **Open Anyway** (on macOS 11 and 12: System
+   Preferences > Security & Privacy > General).
+3. Choose your language, then press **Choose the file** and pick your ROM.
+
+A Mac with Apple Silicon and macOS 11 or later; not Intel's.
+
+Data folder: `~/Library/Application Support/new-pokepinball` (in Finder: Go > Go to Folder).
+
+## iOS (iPhone and iPad)
+
+1. `new-pokepinball-ios-unsigned.ipa` is not signed, and an iPhone only installs what is. AltStore,
+   SideStore, Sideloadly or iLoader sign it on a computer with your own Apple account, and install it.
+2. If the iPhone asks for it, turn on **Developer Mode** in Settings > Privacy & Security, and trust your
+   account in Settings > General > VPN & Device Management.
+3. On the first run, pick your ROM in the system's file picker.
+
+iOS 17 or later (iPadOS on an iPad). With a free Apple account the app stops opening after 7 days: install it again
+in the same way, over the one that is there, and what it has is kept. Deleting the app removes its data,
+saves included. The data is the app's folder in **Files > On My iPhone**.
+
 ## The Red and Blue tables
 
 They are the tables of *Pokémon Pinball* for Game Boy Color, and need its ROM.
@@ -95,7 +119,7 @@ any button. The first game has a short guide.
 | Tilt the camera | D-pad up or down | up or down arrow | two fingers up or down |
 | Pause | Start (+, Menu, Options) | Enter | the button on the screen |
 
-- The touch controls are on from the start on Android. On the Switch, in handheld mode, turn them on
+- The touch controls are on from the start on Android and iOS. On the Switch, in handheld mode, turn them on
   in Options > Controls.
 - The letters are a QWERTY keyboard's. On another layout the keys are the ones in the same places, and
   the game shows their letters.
@@ -119,6 +143,8 @@ when you want.
   `new-pokepinball-import-previous.nro` until then.
 - **Android**: the game downloads the new version and Android asks before installing it. The first
   time it also asks you to let the game install apps. Installing closes the game: open it again.
+- **macOS and iOS**: the game does not look for new versions. Download the new one from the releases
+  page and install it over the old one, as the first time.
 - **Where it cannot** (a folder that cannot be written, an AppImage unpacked by hand, a build of
   your own), it only says that there is a new version: download it and put it over the old one.
 
