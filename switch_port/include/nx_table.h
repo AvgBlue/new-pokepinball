@@ -262,6 +262,7 @@ typedef struct NxTableState
     /* The score's tiles in the HUD row (columns 1 on, 7 to 12: its leading
      * zeros left out, as the game writes it). */
     uint8_t hudScoreTiles;
+    bool hudNoCoins; /* its counters are the caught Pokémon, the balls and the charge (columns 21 on) */
     /* A coin just won, one of two at a time: the game's 17 frames of its
      * hop, counting down (0: none). The HUD line shows it going into the
      * counter instead of the GBA's sprite beside the old one. */

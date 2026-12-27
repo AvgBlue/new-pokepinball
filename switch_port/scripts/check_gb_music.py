@@ -6,9 +6,12 @@
 ROM: Pokémon Pinball for Game Boy Color; it is not in git. Every song of the game and of
 these tables is given a tone of its own in a music.pack for the test (beside a copy of the
 game, in a temporary folder), so that a run's audio.wav says which recording was heard and
-when. How a recording sounds, and its loop, are for the ear.
+when. How a recording sounds, and its loop, are for the ear. With the classic soundtrack
+none of them may be heard: there the songs are the old game's own, played from the ROM, and
+the game's log says which began.
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -31,11 +34,16 @@ SELECT = 20.5           # the table select, in the runs that stay there
 SONGS = ['MUS_TABLE_SELECT', 'MUS_FIELD_RUBY', 'MUS_CATCH_EM_MODE', 'MUS_EVO_MODE', 'MUS_TRAVEL_MODE', 'MUS_BONUS_FIELD_KECLEON',
          'MUS_BONUS_FIELD_DUSKULL', 'MUS_BONUS_FIELD_DUSCLOPS', 'MUS_BONUS_FIELD_GROUDON', 'MUS_BONUS_FIELD_RAYQUAZA'] \
     + [name for name in music_pack.song_numbers() if name.startswith('MUS_GB_')]
+NUMBERS = {number: name[4:] for name, number in music_pack.song_numbers().items()}
 strikes = lambda first, count, every: [f'{first + every * i}:gbstrike' for i in range(count)]
 
 # Evolution starts with the ball in Slowpoke's mouth (Blue), or in the hole that Ditto leaves open (Red), once the ball
 # has been by a side alley and there is something to evolve: nx_gb_red.c, TouchSpot. (`shop` is Ruby's and Sapphire's way.)
 EVOLVES = {'red': ['1780:ball218.187.0.0', '1800:party', '1830:ball32.62.0.0'], 'blue': ['1800:party', '1830:ball71.181.0.0']}
+
+# What plays the old game's song in the program's log (nx_gb_song.c), by its number (nx_gb_songs.h).
+OLD = re.compile(r"the Game Boy's song ([0-9A-F]+), from its ROM")
+CLASSIC = ['classic_music=1']
 
 # NAME: which pack, the table (None: Ruby's), the settings, what is asked for, the last frame, the songs to be heard in this order.
 RUNS = {
@@ -58,10 +66,21 @@ RUNS = {
                                           ['FIELD_RUBY', 'BONUS_FIELD_DUSKULL', 'BONUS_FIELD_DUSCLOPS']),
     'none of them there: as before': ('ruby', 'red', [], ['2000:travelmode'], 2400, ['FIELD_RUBY', 'TRAVEL_MODE']),
     'none there, the ghosts': ('ruby', 'red', [], ['1700:gbbonus0'], 2500, ['FIELD_RUBY', 'BONUS_FIELD_DUSKULL']),
-    'the classic soundtrack': ('all', 'red', ['classic_music=1'], ['1800:catch'], 3400, []),
+    'the classic soundtrack': ('all', 'red', CLASSIC, ['1800:catch'], 3400, ['GB_FIELD_RED', 'GB_CATCH_RED']),
+    'the classic soundtrack, the map move': ('all', 'red', CLASSIC, ['2000:travelmode'], 2400, ['GB_FIELD_RED', 'GB_MAP_MOVE']),
+    'the classic soundtrack, Diglett and Dugtrio': ('all', 'red', CLASSIC, ['1700:gbbonus3'] + strikes(1850, 60, 3), 2700,
+                                                    ['GB_FIELD_RED', 'GB_DIGLETT', 'GB_DUGTRIO']),
+    'the classic soundtrack, the ghosts': ('all', 'red', CLASSIC, ['1700:gbbonus0'] + strikes(2200, 45, 40), 4000,
+                                           ['GB_FIELD_RED', 'GB_GASTLY', 'GB_HAUNTER', 'GB_GENGAR']),
+    'the classic soundtrack, Mewtwo': ('all', 'red', CLASSIC, ['1700:gbbonus1'], 2500, ['GB_FIELD_RED', 'GB_MEWTWO']),
+    'the classic soundtrack, Blue': ('all', 'blue', CLASSIC, ['1800:catch'], 3400, ['GB_FIELD_BLUE', 'GB_CATCH_BLUE']),
+    'the classic soundtrack, Blue, the map move': ('all', 'blue', CLASSIC, ['2000:travelmode'], 2400, ['GB_FIELD_BLUE', 'GB_MAP_MOVE']),
+    'the classic soundtrack, Meowth': ('all', 'blue', CLASSIC, ['1700:gbbonus2'], 2500, ['GB_FIELD_BLUE', 'GB_MEOWTH']),
+    'the classic soundtrack, Seel': ('all', 'blue', CLASSIC, ['1700:gbbonus4'], 2500, ['GB_FIELD_BLUE', 'GB_SEEL']),
+    'the classic soundtrack, Ruby': ('all', None, CLASSIC, ['1800:catch'], 3400, []),
     'the choice of table': ('all', 'select', [], ['1300 RIGHT', '1700 LEFT'], 2100, ['TABLE_SELECT', 'GB_TABLE_SELECT', 'TABLE_SELECT']),
     'the choice of table, none of them there': ('ruby', 'select', [], ['1300 RIGHT', '1700 LEFT'], 2100, ['TABLE_SELECT']),
-    'the choice of table, the classic soundtrack': ('all', 'select', ['classic_music=1'], ['1300 RIGHT', '1700 LEFT'], 2100, []),
+    'the choice of table, the classic soundtrack': ('all', 'select', CLASSIC, ['1300 RIGHT', '1700 LEFT'], 2100, ['GB_TABLE_SELECT']),
 }
 # From the title to Sapphire's card: one more to the right is Red's.
 TO_SELECT = ['720 START', '820 A', '1000 A', '1200 RIGHT']
@@ -131,6 +150,12 @@ def run(work, rom, item):
     if done.returncode or not os.path.exists(f'{folder}/audio.wav'):
         return name, False, [(0, done.stderr[-400:])], want
     songs = heard(f'{folder}/audio.wav', SELECT if table == 'select' else GAME)
+    # (The log has no times. A recording heard, or an old song without the option, is a fault.)
+    old = [NUMBERS[int(n, 16)] for n in OLD.findall(done.stdout + done.stderr)]
+    if settings[:1] == CLASSIC and not songs:
+        songs = [(0, s) for s in old]
+    elif old:
+        songs += [(0, f'{s} from the ROM') for s in old]
     if table == 'select':
         return name, [s for _, s in songs] == want, songs, want
     # The table's own again after a mode or a board that ended is no fault.

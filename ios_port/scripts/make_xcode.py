@@ -22,7 +22,7 @@ WRAPPED = ('m4aSongNumStart m4aSongNumStartOrChange m4aSongNumStartOrContinue m4
            'm4aMPlayFadeIn m4aMPlayImmInit m4aMPlayTempoControl m4aMPlayVolumeControl m4aMPlayPitchControl '
            'm4aMPlayPanpotControl MPlayStart MPlayContinue MPlayFadeOut SetPokemonCryTone PlayRumble '
            'UpdateRubyBoardAnimations UpdateSapphireBoardAnimations LoadSpriteSets').split()
-NAME = 'NewPokePinball'
+NAME = 'PokePinball'
 VERSION = re.search(r'^GAME_VERSION\s*[:?]?=\s*(\S+)', open(f'{SP}/product.mk').read(), re.M)[1]
 
 
@@ -253,7 +253,8 @@ def project():
     flags = ['"-iquote$(SRCROOT)/Headers/Game"', '"-iquote$(SRCROOT)/Headers/Game/platform"',
              '-fsigned-char', '-fwrapv', '-fno-strict-aliasing', '-w',
              '-Wno-error=int-conversion', '-Wno-error=incompatible-pointer-types', '-Wno-error=incompatible-function-pointer-types',
-             '-Wno-error=implicit-function-declaration', '-Wno-error=implicit-int', '-Wno-error=return-type',
+             # (Not implicit functions: one that gives a pointer would come cut to 32 bits.)
+             '-Wno-error=implicit-int', '-Wno-error=return-type',
              '-Wno-error=return-mismatch']
     lst = lambda xs, ind: '(\n' + ''.join(f'{ind}\t{q(x)},\n' for x in xs) + f'{ind})'
     def q(s):
@@ -268,7 +269,7 @@ def project():
     target = {
         'ASSETCATALOG_COMPILER_APPICON_NAME': 'AppIcon', 'CODE_SIGN_STYLE': 'Automatic', 'INFOPLIST_FILE': 'Info.plist',
         'GENERATE_INFOPLIST_FILE': 'NO', 'MARKETING_VERSION': VERSION, 'CURRENT_PROJECT_VERSION': '1',
-        'PRODUCT_BUNDLE_IDENTIFIER': os.environ.get('IOS_BUNDLE_ID', 'com.example.newpokepinball'), 'PRODUCT_NAME': 'PokePinball',
+        'PRODUCT_BUNDLE_IDENTIFIER': os.environ.get('IOS_BUNDLE_ID', 'com.example.pokepinball'), 'PRODUCT_NAME': 'PokePinball',
         'SWIFT_OBJC_BRIDGING_HEADER': 'Headers/iPhone/NxBridge.h', 'DEAD_CODE_STRIPPING': 'YES', 'ENABLE_BITCODE': 'NO',
         'SUPPORTED_PLATFORMS': '"iphoneos iphonesimulator"', 'SUPPORTS_MACCATALYST': 'NO', 'ENABLE_TESTABILITY': 'NO',
         'LD_RUNPATH_SEARCH_PATHS': '"$(inherited) @executable_path/Frameworks"',

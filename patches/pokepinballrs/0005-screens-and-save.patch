@@ -3,10 +3,10 @@ Written by switch_port/scripts/upstream_patches.py; applied by switch_port/scrip
 
 diff --git a/include/gb_table.h b/include/gb_table.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..1616d3bbd83382185aea59315716af0e23d0e5ae
+index 0000000000000000000000000000000000000000..018c5f6226b1467e3679ab1e1c5d00f95335ed5e
 --- /dev/null
 +++ b/include/gb_table.h
-@@ -0,0 +1,289 @@
+@@ -0,0 +1,299 @@
 +#ifndef GUARD_GB_TABLE_H
 +#define GUARD_GB_TABLE_H
 +
@@ -87,9 +87,14 @@ index 0000000000000000000000000000000000000000..1616d3bbd83382185aea59315716af0e
 +    struct GbBonusThing things[GB_BONUS_THINGS];
 +};
 +
++// Until the ball is at its upper end, is launched again, or is on an upgrade
++// lane that counts: nothing else on the way matters.
++enum { GB_ALLEY_NONE, GB_ALLEY_LEFT, GB_ALLEY_RIGHT, GB_ALLEY_STARYU };
++
 +struct GbTableState
 +{
-+    u8 laneClosed : 1, roofOpen : 1, flat : 3, bits : 3; // flat: GB_FLAT_..., a bit each, still to be paid; (3 to spare)
++    u8 laneClosed : 1, roofOpen : 1, flat : 3; // flat: GB_FLAT_..., a bit each, still to be paid
++    u8 alley : 2, bits : 1; // alley: the one whose lower end the ball was last at, GB_ALLEY_...; (1 to spare)
 +    u8 downAlley : 1; // Red: the ball has come down an alley, and goes by the Diglett
 +    u8 entries : 7;   // of this ball into Bellsprout, or into Slowpoke and Cloyster, up to 100
 +    u8 staryuTimer;  // ticks until the roof changes
@@ -173,6 +178,10 @@ index 0000000000000000000000000000000000000000..1616d3bbd83382185aea59315716af0e
 +// The slot won with the four lights, and not yet used, outlives the ball.
 +#define KEEPS_SLOT (gGbTable && gCurrentPinballGame->allHolesLit)
 +
++// A prize of the slot's wheel, which is Ruby's: in place of its coins, for which
++// nothing is sold there, one that the old game's has at the same turn.
++int GbRed_SlotPrize(int level, int slot, int prize);
++
 +// Points that the ball does not multiply. They go to the score in the first
 +// frame in which nothing else scores, one kind at a time.
 +enum
@@ -188,6 +197,7 @@ index 0000000000000000000000000000000000000000..1616d3bbd83382185aea59315716af0e
 +u32 GbRed_TakeFlat(void); // the same, and it is paid
 +
 +bool8 GbRed_WayLit(int side, int arrow); // an arrow of a travel's good way
++void GbRed_PointTravelCard(u8 *tiles); // Ruby's card of the two lanes, just loaded: only the good one's arrow
 +
 +// Where an item of the evolution mode is, of its eight places.
 +void GbRed_EvoItemPlace(int slot, s16 *x, s16 *y);

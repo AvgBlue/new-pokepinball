@@ -144,11 +144,11 @@ Made on Linux, after the GBA build and the Linux one (sections 1 and 2):
 
 ```bash
 sudo apt install gcc-aarch64-linux-gnu unifdef python3-pyelftools
-IOS_BUNDLE_ID=com.example.newpokepinball ROM_DATA=import ios_port/scripts/build_xcode.sh
+IOS_BUNDLE_ID=com.example.pokepinball ROM_DATA=import ios_port/scripts/build_xcode.sh
 ```
 
-Output: `ios_port/build/NewPokePinball`, a folder with everything in it. Copy it to a Mac, open
-`NewPokePinball.xcodeproj` with Xcode, choose your team in *Signing & Capabilities* and run it on the iPhone.
+Output: `ios_port/build/PokePinball`, a folder with everything in it. Copy it to a Mac, open
+`PokePinball.xcodeproj` with Xcode 27.1 or later (the folding iPhone's calls are in its SDK), choose your team in *Signing & Capabilities* and run it on the iPhone.
 [ios_port/README.md](../ios_port/README.md) says how it is made and what it does not have.
 
 The script also makes `switch_port/build/host-import-phone/pinballnx`: the iPhone's renderer and screens on Linux

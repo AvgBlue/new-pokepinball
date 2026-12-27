@@ -482,6 +482,9 @@ static void FillGbTable(NxTableState *out, const struct PinballGame *game)
     /* The inner ones, to where something waits: evolution, Bellsprout, the slot. */
     if (!game->hudBlinkPhase)
         red->arrows |= (game->evoArrowPaletteActive != 0) << 6 | (game->catchArrowPaletteActive || game->catchProgressFlashing) << 7;
+    /* (Or a travel's good way: Staryu's lane or Slowpoke, Bellsprout or Cloyster.) */
+    if (gGbTable)
+        red->arrows |= (GbRed_WayLit(1, 2) != 0) << 6 | (GbRed_WayLit(2, 2) != 0) << 7;
     red->arrows |= (game->trapAnimState != 0) << 8;
     red->slot = game->trapAnimState;
     for (int i = 0; i < 4; i++)

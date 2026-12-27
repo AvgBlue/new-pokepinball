@@ -55,7 +55,7 @@ DELETED_LIST = "deleted.txt"
 MARKER = "pinball-bootstrap"  # inside .git, so that it is not a file of the tree
 OWNED = "pinball-upstream"     # inside .git: this script made the tree
 OVERLAY = ["switch_port", "android_port", "3ds_port", "ios_port"]
-NOTICES = ["NOTICE.md", "MODELS.md", "LICENSE-PORT.md", "upstream.lock", "licenses"]  # (CREDITS_SOURCES, in the Makefile)
+NOTICES = ["NOTICE.md", "MODELS.md", "LICENSE-PORT.md", "PROVENANCE.md", "upstream.lock", "licenses"]  # (CREDITS_SOURCES, in the Makefile)
 OVERLAY_LIST = "pinball-overlay.json"  # inside .git: the files the last overlay copied
 OVERLAY_SKIP = {"build", "deps", ".gradle", "__pycache__", "local.mk", "local.properties"}
 

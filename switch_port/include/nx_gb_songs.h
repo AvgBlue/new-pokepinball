@@ -1,7 +1,8 @@
 #ifndef NX_GB_SONGS_H
 #define NX_GB_SONGS_H
 /*
- * The Game Boy tables' own songs (MUSIC.md). They are only recordings: on those
+ * The Game Boy tables' own songs (MUSIC.md), as recordings or, with the classic
+ * soundtrack, as the player's ROM plays them (src/nx_gb_song.c): on those
  * tables, and where they are chosen, the engine goes on playing Ruby and
  * Sapphire's, and one of these is what is heard of it (bridge/nx_gb_music.c says
  * which). Their numbers are over the engine's own (sound/song_table.inc), which

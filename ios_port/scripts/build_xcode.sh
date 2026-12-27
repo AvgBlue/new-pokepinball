@@ -2,7 +2,7 @@
 # The iPhone's Xcode project, made on Linux and opened on a Mac.
 #   ROM_DATA=import ios_port/scripts/build_xcode.sh [OUT]
 # Run it in build/upstream, with the GBA build and the Linux build made
-# (docs/BUILDING.md, 1 and 2). OUT is ios_port/build/NewPokePinball if not
+# (docs/BUILDING.md, 1 and 2). OUT is ios_port/build/PokePinball if not
 # given, and is deleted first.
 #
 # Needs aarch64-linux-gnu-gcc (the game's data is made with GNU's tools and
@@ -10,7 +10,7 @@
 # IOS_BUNDLE_ID=com.example.name gives the app's identifier.
 set -euo pipefail
 S="$(cd "$(dirname "$0")/../.." && pwd)"
-OUT="$(realpath -m "${1:-$S/ios_port/build/NewPokePinball}")"
+OUT="$(realpath -m "${1:-$S/ios_port/build/PokePinball}")"
 A=aarch64-linux-gnu-gcc
 [ "${ROM_DATA:-}" = import ] || { echo "build_xcode: only ROM_DATA=import (a project without the game's data)"; exit 1; }
 [ -f "$S/pokepinballrs.gba" ] && [ -f "$S/pokepinballrs.map" ] || { echo "build_xcode: the GBA build first, in build/upstream"; exit 1; }
@@ -20,7 +20,8 @@ done
 python3 -c 'import elftools, PIL' || { echo "build_xcode: pip install pyelftools pillow"; exit 1; }
 
 # The generated sources and the shaders for ES 3.0 (and a test of them: Makefile, PHONE).
-make -C "$S/switch_port" PLATFORM=host ROM_DATA=import PHONE=1 "-j$(nproc)"
+# (The music by stb_vorbis, as on the iPhone: it needs no library here.)
+make -C "$S/switch_port" PLATFORM=host ROM_DATA=import PHONE=1 MUSIC_DECODER=stb "-j$(nproc)"
 
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
@@ -52,4 +53,4 @@ for q in data/rom_1 data/rom_2 data/sound_data data/sound_data_2 src/data src/m4
     python3 "$S/ios_port/scripts/elf2macho.py" "$T/obj/${n}_recipe.o" "$T/data/recipe_$n.s"
 done
 python3 "$S/ios_port/scripts/make_xcode.py" "$S" "$T/data" "$OUT"
-echo "$OUT/NewPokePinball.xcodeproj"
+echo "$OUT/PokePinball.xcodeproj"

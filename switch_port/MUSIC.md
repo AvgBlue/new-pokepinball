@@ -23,7 +23,11 @@ how the game plays it.
   and Sapphire's songs, and the recording heard is the table's own
   (`bridge/nx_gb_music.c`; the list below). Where it has none, what is heard is
   the song's: Ruby and Sapphire's recording, or their original. There, Classic
-  soundtrack gives Ruby and Sapphire's original music, as the engine plays it.
+  soundtrack gives the old game's own songs, in the same places as the recordings:
+  its sound engine plays them as they are heard, from the player's ROM, in a machine
+  of their own (`tools/gb_board/gb_cry.c`, `src/nx_gb_song.c`; nothing of them is in
+  the program). They follow the engine as the recordings do, but one brought in
+  mid-song begins from its beginning. Where the table has none, the original is Ruby and Sapphire's.
   The classic Red and Blue are the old game's ROM, with its own music: nothing
   here touches them.
 - The music test (Options > Sound) plays the recordings too: the quickest way
@@ -228,7 +232,8 @@ from the state of the old game's sound engine, and is always a whole number of b
   here (Title, Options, Pokedex, HiScore, NameEntry, EndCredits,
   the last for the best score's name).
 - Where the table is chosen, that song and Ruby and Sapphire's cross over in 1.2 s
-  as the page changes, and each goes on from where it was left
+  as the page changes (with Classic soundtrack, the old game's comes and goes in
+  0.3 s over it), and each goes on from where it was left
   (`NxMusicBgm.blends`). Everywhere else a song starts at once, from its beginning.
 - `scripts/check_gb_music.py ROM` gives every song a tone and says which is heard
-  in each of these places, on Red and on Ruby.
+  in each of these places, on Red and on Ruby, and which the ROM plays with Classic soundtrack.

@@ -31,6 +31,7 @@
 #include "constants/bg_music.h"
 #include "constants/collision.h"
 #include "constants/board/main_board.h"
+#include "constants/board/prize_definitions.h"
 #include "constants/board/ruby_states.h"
 #include "nx_gameboy.h"
 #include "nx_platform.h"
@@ -644,10 +645,19 @@ static void TakeWay(int side)
         gCurrentPinballGame->travelRolloverTriggerHitZone = side;
 }
 
+_Static_assert((int)GB_ALLEY_LEFT == TRAVEL_ROLLOVER_TRIGGER_HIT_ZONE_LEFT && (int)GB_ALLEY_RIGHT == TRAVEL_ROLLOVER_TRIGGER_HIT_ZONE_RIGHT, "sides");
+
+// An alley counts from its lower end to its upper one, wherever the ball has been
+// between them (wLeftAlleyTrigger and the other two). Ruby's own event asks for
+// the last place that it touched: it is told the alley's end, or none.
 static void TouchAlleyTop(int side, s16 *impact, u16 *angle)
 {
     s8 way = gCurrentPinballGame->travelRolloverTriggerHitZone;
 
+    gCurrentPinballGame->ballCollisionZone = gGbState.alley != side ? RUBY_ZONE_COIN_LANE_TOP
+        : side == GB_ALLEY_LEFT ? RUBY_ZONE_EVO_LANE_BOTTOM : RUBY_ZONE_GET_LANE_BOTTOM;
+    if (gGbState.alley == side)
+        gGbState.alley = GB_ALLEY_NONE;
     RubyEvent(RUBY_TRIGGER_UPPER_LANE_ROLLOVER, side == TRAVEL_ROLLOVER_TRIGGER_HIT_ZONE_LEFT ? 40 : 210, FALSE, impact, angle);
     if (gGbState.travelSide != 0 && gGbState.travelSide != side)
         gCurrentPinballGame->travelRolloverTriggerHitZone = way;
@@ -665,6 +675,7 @@ static void TouchUpgrade(int lane, s16 *impact, u16 *angle)
     gGbState.upgradeLane = (lane + 1) | UPGRADE_NOW;
     if (!enters || g->ballPowerUpAnimActive || (!ON_BLUE && !gGbState.roofOpen))
         return;
+    gGbState.alley = GB_ALLEY_NONE;
     if (ON_BLUE && g->ballPowerUpLight[lane])
     {
         g->ballPowerUpLight[lane] = FALSE;
@@ -722,15 +733,18 @@ static void TouchSpot(int spot, s16 *impact, u16 *angle)
     case SPOT_LEFT_BOTTOM:
         CloseLane();
         ComesDownAlley();
+        gGbState.alley = GB_ALLEY_LEFT;
         RubyEvent(RUBY_TRIGGER_LOWER_LANE_ROLLOVER, 40, FALSE, impact, angle);
         break;
     case SPOT_STARYU_ALLEY:
         CloseLane();
-        g->ballCollisionZone = RUBY_ZONE_COIN_LANE_BOTTOM; // (it gives no coins here)
+        gGbState.alley = GB_ALLEY_STARYU;
+        g->ballCollisionZone = RUBY_ZONE_COIN_LANE_BOTTOM;
         break;
     case SPOT_STARYU_TOP:
-        if (g->ballCollisionZone == RUBY_ZONE_COIN_LANE_BOTTOM)
-            TakeWay(TRAVEL_ROLLOVER_TRIGGER_HIT_ZONE_LEFT), g->ballCollisionZone = RUBY_ZONE_COIN_LANE_TOP;
+        if (gGbState.alley == GB_ALLEY_STARYU)
+            TakeWay(TRAVEL_ROLLOVER_TRIGGER_HIT_ZONE_LEFT), gGbState.alley = GB_ALLEY_NONE;
+        g->ballCollisionZone = RUBY_ZONE_COIN_LANE_TOP;
         break;
     case SPOT_RIGHT_TOP:
         TouchAlleyTop(TRAVEL_ROLLOVER_TRIGGER_HIT_ZONE_RIGHT, impact, angle);
@@ -738,6 +752,7 @@ static void TouchSpot(int spot, s16 *impact, u16 *angle)
     case SPOT_RIGHT_BOTTOM:
         CloseLane();
         ComesDownAlley();
+        gGbState.alley = GB_ALLEY_RIGHT;
         RubyEvent(RUBY_TRIGGER_LOWER_LANE_ROLLOVER, 210, FALSE, impact, angle);
         break;
     case SPOT_UPGRADE_LEFT:
@@ -801,6 +816,33 @@ static void TouchSpot(int spot, s16 *impact, u16 *angle)
         }
         break;
     }
+}
+
+// The old game's wheel has as many turns, one for each time that the slot is
+// entered, and goes round from the same one (SlotRewardSets). For each place of
+// coins, of its prizes at that turn the one that this wheel has fewest of and
+// not beside it.
+int GbRed_SlotPrize(int level, int slot, int prize)
+{
+    static const u8 instead[] = {
+        PRIZE_PICHU_SAVER, PRIZE_START_CATCH_MODE, PRIZE_RANDOM_BONUS_MULTIPLIER, PRIZE_START_EVO_MODE,
+        PRIZE_60_SEC_BALL_SAVER, PRIZE_RANDOM_BONUS_MULTIPLIER, PRIZE_RANDOM_BONUS_MULTIPLIER, PRIZE_RANDOM_BONUS_MULTIPLIER,
+        PRIZE_START_EVO_MODE, PRIZE_BALL_UPGRADE_BASE, PRIZE_RANDOM_BONUS_MULTIPLIER, PRIZE_60_SEC_BALL_SAVER,
+        PRIZE_RANDOM_BONUS_MULTIPLIER, PRIZE_START_EVO_MODE, PRIZE_BIG_POINT_BONUS, PRIZE_PICHU_SAVER,
+        PRIZE_60_SEC_BALL_SAVER, PRIZE_RANDOM_BONUS_MULTIPLIER, PRIZE_60_SEC_BALL_SAVER, PRIZE_BALL_UPGRADE_BASE,
+        PRIZE_RANDOM_BONUS_MULTIPLIER, PRIZE_60_SEC_BALL_SAVER, PRIZE_RANDOM_BONUS_MULTIPLIER, PRIZE_60_SEC_BALL_SAVER,
+        PRIZE_60_SEC_BALL_SAVER,
+    };
+    _Static_assert(ARRAY_COUNT(instead) == 25, "a turn each");
+
+    if (prize < PRIZE_10_COINS || prize > PRIZE_50_COINS)
+        return prize;
+    // (Two turns have coins twice.)
+    if (level == 4 && slot == 0)
+        return PRIZE_START_BONUS_MODE_ANY;
+    if (level == 13 && slot == 1)
+        return PRIZE_60_SEC_BALL_SAVER;
+    return instead[level];
 }
 
 static bool8 TravelCalled(void)
@@ -988,7 +1030,10 @@ s16 CollisionCheck_GbRed(struct Vector16 *at, u16 *collisionAngle)
     if (impact)
         TouchObject(objects[at->x], at, &impact, collisionAngle);
     if (at->x >= GB_LANE_X && at->y >= GB_LANE_FOOT - 2)
+    {
+        gGbState.alley = GB_ALLEY_NONE;
         RubyEvent(RUBY_TRIGGER_BALL_LAUNCH_POSITION, 242, TRUE, &impact, collisionAngle);
+    }
     for (const Spot *s = TABLE.spots; s < TABLE.spots + TABLE.spotCount; s++)
         if (abs(at->x - GB_TO_X(s->x)) * 10 < s->w * GB_SCALE_10 && abs(at->y - GB_TO_Y(s->y)) * 10 < s->h * GB_SCALE_10)
             TouchSpot(s->spot, &impact, collisionAngle);
@@ -1317,6 +1362,8 @@ void GbRed_UpdateEntityLogic(void)
         UpdateLinooneSideBumpers();
         if (!TravelCalled())
             gGbState.blows[gGbState.blowSide] = g->travelTrackerCount;
+        if (TravelCalled()) // (now: its banner says the side, and nothing runs under it)
+            gGbState.travelSide = gGbState.blows[0] == 3 ? 1 : 2;
     }
     else
         UpdateLinooneSideBumpers();
@@ -1407,6 +1454,51 @@ static void Dot(int x, int y, int radius, u16 colour)
 bool8 GbRed_WayLit(int side, int arrow)
 {
     return (gGbState.travelSide == side || gGbState.travelSide == 0) && gCurrentPinballGame->travelArrowTiles[arrow] >= 2;
+}
+
+// Its picture under the slot: Ruby's, two open doors with an arrow at each, 48 x 32
+// in blocks of 2 x 2 tiles. Here one side is the good one, so the other's arrow goes,
+// with the door behind it drawn on to its foot: each row over it as the last above it.
+#define ARROW_TOP 10
+#define ARROW_BOTTOM 20
+#define ARROW_REACH 17 // from the picture's side
+static u8 *CardByte(u8 *tiles, int x, int y)
+{
+    return &tiles[(((y >> 4) * 3 + (x >> 4)) * 4 + (y >> 3 & 1) * 2 + (x >> 3 & 1)) * 32 + (y & 7) * 4 + ((x & 7) >> 1)];
+}
+
+static int CardDot(u8 *tiles, int x, int y)
+{
+    return *CardByte(tiles, x, y) >> (x & 1) * 4 & 15;
+}
+
+static void PutCardDot(u8 *tiles, int x, int y, int colour)
+{
+    u8 *byte = CardByte(tiles, x, y);
+
+    *byte = x & 1 ? (*byte & 0x0F) | colour << 4 : (*byte & 0xF0) | colour;
+}
+
+void GbRed_PointTravelCard(u8 *tiles)
+{
+    enum { LINE = 15, FRAME = 1 };
+    int side = gGbState.travelSide;
+
+    if (side == 0)
+        return;
+    for (int y = ARROW_TOP; y < ARROW_BOTTOM; y++)
+        for (int i = 0; i < ARROW_REACH; i++)
+        {
+            int x = side == 1 ? 47 - i : i, colour = CardDot(tiles, x, ARROW_TOP - 1);
+
+            if (i == ARROW_REACH - 1) // (the arrow's line over the street)
+                colour = CardDot(tiles, side == 1 ? x - 1 : x + 1, y);
+            else if (y == ARROW_BOTTOM - 1 && i > 0) // the door's foot, and the floor
+                colour = FRAME;
+            else if (y == ARROW_BOTTOM - 2 && i > 1 && i < ARROW_REACH - 2)
+                colour = LINE;
+            PutCardDot(tiles, x, y, colour);
+        }
 }
 
 const u16 *GbRed_Picture(void)

@@ -464,8 +464,11 @@ void SDL_GL_SwapWindow(SDL_Window *window)
 
     if (sContext == nil || sBackground)
         return;
-    glBindRenderbuffer(GL_RENDERBUFFER, sRenderbuffer);
-    [sContext presentRenderbuffer:GL_RENDERBUFFER];
+    @autoreleasepool
+    {
+        glBindRenderbuffer(GL_RENDERBUFFER, sRenderbuffer);
+        [sContext presentRenderbuffer:GL_RENDERBUFFER];
+    }
     now = Now();
     if (next == 0 || now > next + 4 * period)
         next = now;
@@ -797,12 +800,17 @@ int SDL_PollEvent(SDL_Event *event)
         static unsigned polls;
 
         NxIos_Pump(0);
-        FindPads();
-        for (int i = 0; i < MAX_PADS; i++)
-            if (sPads[i].controller != NULL)
-                ReadPad(i, true);
-        if (polls++ % 6 == 0 && sController.viewIfLoaded.window != nil)
-            NxFoldWatch_Read((__bridge void *)sController.view);
+        /* (The game's loop never goes back to UIKit's, which would free what
+         * the system hands out: each frame frees its own.) */
+        @autoreleasepool
+        {
+            FindPads();
+            for (int i = 0; i < MAX_PADS; i++)
+                if (sPads[i].controller != NULL)
+                    ReadPad(i, true);
+            if (polls++ % 6 == 0 && sController.viewIfLoaded.window != nil)
+                NxFoldWatch_Read((__bridge void *)sController.view);
+        }
         /* Out of sight, with everything told and saved: nothing goes on. */
         if (sEventCount == 0 && sBackground)
         {
@@ -1186,7 +1194,6 @@ void SDL_free(void *p)
 @interface NXAppDelegate : UIResponder <UIApplicationDelegate>
 @end
 
-static UIBackgroundTaskIdentifier sTask;
 
 @implementation NXSceneDelegate
 
@@ -1237,6 +1244,13 @@ static UIBackgroundTaskIdentifier sTask;
 - (void)sceneDidEnterBackground:(UIScene *)scene
 {
     UIApplication *app = UIApplication.sharedApplication;
+    /* (Each time its own: the app may be left again before the last one ends.) */
+    __block UIBackgroundTaskIdentifier task = UIBackgroundTaskInvalid;
+    void (^end)(void) = ^{
+        if (task != UIBackgroundTaskInvalid)
+            [app endBackgroundTask:task];
+        task = UIBackgroundTaskInvalid;
+    };
 
     if (sBackground)
         return;
@@ -1247,15 +1261,8 @@ static UIBackgroundTaskIdentifier sTask;
     sBackground = true;
     memset(sKeys, 0, sizeof(sKeys));
     PushType(SDL_APP_WILLENTERBACKGROUND);
-    sTask = [app beginBackgroundTaskWithName:@"save" expirationHandler:^{
-        [app endBackgroundTask:sTask];
-        sTask = UIBackgroundTaskInvalid;
-    }];
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
-        if (sTask != UIBackgroundTaskInvalid)
-            [app endBackgroundTask:sTask];
-        sTask = UIBackgroundTaskInvalid;
-    });
+    task = [app beginBackgroundTaskWithName:@"save" expirationHandler:end];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), end);
 }
 
 - (void)sceneWillEnterForeground:(UIScene *)scene

@@ -27,6 +27,7 @@
 
 #include <SDL.h>
 
+#include "nx_gb_song.h"
 #include "nx_music.h"
 #include "nx_platform.h"
 #include "nx_settings.h"
@@ -497,9 +498,15 @@ static int TrackOf(const NxMusicBgm *bgm)
     return CanPlay(track = Find(bgm->song)) ? track : -1;
 }
 
+/* With the option on, a Game Boy table's original is the old game's. */
+static bool OldGames(const NxMusicBgm *bgm)
+{
+    return gNxSettings.classicMusic && !bgm->classic && NxGbSong_Has(bgm->table);
+}
+
 bool NxMusic_Replaces(const NxMusicBgm *bgm)
 {
-    return TrackOf(bgm) >= 0;
+    return OldGames(bgm) || TrackOf(bgm) >= 0;
 }
 
 /* ---- following the music player (the game's thread) ---- */
@@ -737,9 +744,12 @@ void NxMusic_Mix(int16_t *stereo, int frames, int rate)
     Voice *now = &sVoices[R.voice], *other;
     int track;
 
-    if (sCount == 0 || frames <= 0)
+    if (frames <= 0)
         return;
     NxBridge_MusicBgm(&bgm);
+    NxGbSong_Mix(stereo, frames, rate, &bgm, OldGames(&bgm));
+    if (sCount == 0)
+        return;
     track = TrackOf(&bgm);
     if (track >= 0 && now->track >= 0 && track != now->track && bgm.blends && bgm.starts == R.starts)
         Blend(track);

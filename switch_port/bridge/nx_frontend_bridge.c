@@ -1176,9 +1176,13 @@ bool NxFrontend_BoardState(FeBoardState *out)
                                                            : -1;
         if (ON_GB_BOARD && (kind == BANNER_MODE_CHINCHOU_CATCH_BURST || kind == BANNER_MODE_TRAVEL))
         {
-            out->banner.species = Species((gGbTable == GB_TABLE_BLUE ? kind == BANNER_MODE_TRAVEL ? 60 : 90 // the table's own: Poliwag and Shellder,
-                                                                          : kind == BANNER_MODE_TRAVEL ? 50 : 100) - 1); // Diglett and Voltorb
+            // The table's own: Poliwag, or Psyduck at the right, and Shellder; Diglett and Voltorb.
+            int calls = gGbTable == GB_TABLE_RED ? 50 : gGbState.travelSide == 2 ? 54 : 60;
+
+            out->banner.species = Species((kind == BANNER_MODE_TRAVEL ? calls : gGbTable == GB_TABLE_BLUE ? 90 : 100) - 1);
             out->banner.whole = true; // (their portraits show one eye, or a corner)
+            if (kind == BANNER_MODE_TRAVEL)
+                out->banner.side = gGbState.travelSide;
         }
         if (kind == BANNER_MODE_EVOLUTION && g->evolvablePartySize > 0)
         {

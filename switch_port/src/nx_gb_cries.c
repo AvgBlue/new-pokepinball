@@ -1,5 +1,6 @@
 #include "../tools/gb_board/gb_cry.h"
 #include "nx_gb_cries.h"
+#include "nx_gb_song.h"
 #include "nx_platform.h"
 #include "nx_settings.h"
 
@@ -8,6 +9,7 @@
 
 void NxGbCries_Load(const uint8_t *rom)
 {
+    NxGbSong_Load(rom);
     if (rom != NULL && !GbCry_Open(rom, NxPlatform_AudioRate()))
         NxLog_Write(NX_LOG_ERROR, "the Game Boy's cries: no memory for them");
 }

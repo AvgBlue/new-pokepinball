@@ -7214,6 +7214,8 @@ static void DrawDisplay(const NxTableState *state)
     /* Its digits are the HUD's: never both at once, half of them cut by the
      * screen's edge under the ones in the corners. */
     sU.display[1] = DisplayOnScreen();
+    /* With no coins the counters begin four columns on, and stay under the score. */
+    sU.display[2] = state->hudNoCoins ? 32 : 0;
     Bind(UNIT_TEX0, sOverlayHudTex);
     sState.depthSlope = -1, sState.depthBias = -4;
     DrawMesh(&sDisplay);
@@ -9857,10 +9859,10 @@ void NxTable_Draw(const NxBoardFrame *frame, const NxTableState *state, NxGfxTex
         {
             /* One line at the top, a part at each side: the score at the left
              * (the blank column before it, its digits) and the counters at the
-             * right (columns 17 to 29, the last the Pikachu charge's, blank
+             * right (columns 17 to 29, or from 21 with no coins; the last the Pikachu charge's, blank
              * until it is full), as far from the side as each other. Smaller if
              * the screen is too narrow for both, two columns apart. */
-            float scoreW = 8 * (1 + fminf(fmaxf(state->hudScoreTiles, 7), 12)), countersX = 136, countersW = 104;
+            float scoreW = 8 * (1 + fminf(fmaxf(state->hudScoreTiles, 7), 12)), countersX = state->hudNoCoins ? 168 : 136, countersW = 240 - countersX;
             float side = margin;
 #ifdef NX_PHONE
             /* A phone lying down: past its rounded corners, and the camera's

@@ -8,7 +8,8 @@
  * is heard changes: the music player's voices are silenced in the mixer and
  * the recording of the same song is mixed in, following it. A song with no
  * recording, a classic game, and the "Classic soundtrack" option keep the
- * original music.
+ * original music, which on the Game Boy tables is the old game's own
+ * (nx_gb_song.h), mixed in the same way.
  *
  * No game headers here: the bridge (nx_game_bridge.c) reads the music player.
  */
@@ -19,7 +20,7 @@
 typedef struct
 {
     int song;          /* its number in the game's song table (MUS_*) */
-    int table;         /* the recording to be heard of it for a Game Boy table, if it is there (nx_gb_songs.h); 0: song's */
+    int table;         /* the song to be heard of it on a Game Boy table, if it is there (nx_gb_songs.h); 0: song's */
     uint32_t starts;   /* songs started so far: a song started again is seen */
     bool playing;      /* its tracks are running */
     bool paused;       /* stopped, and may be continued */
@@ -40,8 +41,9 @@ void NxMusic_Shutdown(void);
  * what it does not have yet: the same run gives the same sound however busy
  * the computer is. For recorded runs (wav=1), never for a player's. */
 void NxMusic_WaitForDecoder(void);
-/* Whether a recording plays in place of this song now: there is one, it can
- * be read, and neither the option nor a classic game asks for the original. */
+/* Whether something else plays in place of this song now: a recording (there is
+ * one, it can be read, and neither the option nor a classic game asks for the
+ * original), or with the option a Game Boy table's song from its ROM. */
 bool NxMusic_Replaces(const NxMusicBgm *bgm);
 /* Adds the recording that follows the music player to frames of stereo
  * sound at rate (the game's own, before the output's conversion). */

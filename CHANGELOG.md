@@ -15,9 +15,24 @@ on the change they made.
 - With a finger, the buttons of the shop and the evolution choice (Buy, Leave) float over the picture
   below the cabinet's screen, large enough for a thumb, upright too. By @AvgBlue (pull request #6).
 - The ROMs can be chosen inside a `.zip`, without unpacking them first. By @Aljenci (pull request #3).
+- iPhone and iPad, to be built by yourself: a script makes the Xcode project on Linux, and a Mac installs
+  it ([BUILDING](docs/BUILDING.md#7-iphone-and-ipad-xcode-project)). It fills the folding iPhone's inner
+  screen, and half folded the table is above and the controls below. There is no package to install
+  yet, and it does not look for new versions. By @appgamerside (pull request #4).
+
+### Changed
+
+- Red and Blue: with "Classic soundtrack" on, the music is the Game Boy Color game's own, played from
+  your ROM, on the tables, their bonus boards and where the table is chosen. It was Ruby and Sapphire's.
+- Red and Blue: the row of the score no longer counts coins, which have no use on these tables, and the
+  slot gives none: there are prizes of the old game's slot in their place.
+- Red and Blue: a side lane counts from its lower end to its upper one wherever the ball goes in between,
+  as in the old game. Passing by an inlane or the top of the other lane lost it.
 
 ### Fixed
 
+- Red and Blue: when a travel starts, the picture, the message and the arrows say which of the two sides
+  counts, the one of the Pokémon that called it. They pointed at both, though only one ever did.
 - Android 11 and later: the system's bars no longer stay over the picture on coming back to the game
   from another app. By @artemnovichkov (pull request #1).
 

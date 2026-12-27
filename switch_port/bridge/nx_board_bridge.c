@@ -2628,10 +2628,11 @@ static void FillTableState(void)
     sTable.fade = 0;
     sTable.hideScreen = NxFrontend_BoardHidesScreen();
     sTable.hudScoreTiles = HudScoreTiles(game);
+    sTable.hudNoCoins = gGbTable != GB_TABLE_NONE;
     // AnimateCoinReward hops a coin (its sprite at 188, 140) as each is added;
     // parked at 70, 180 between them.
     for (int c = 0; c < 2; c++)
-        sTable.coinHop[c] = gMain.selectedField < MAIN_FIELD_COUNT && game->coinRewardAmount
+        sTable.coinHop[c] = gMain.selectedField < MAIN_FIELD_COUNT && !sTable.hudNoCoins && game->coinRewardAmount
                             && gMain.fieldSpriteGroups[FIELD_SG_COIN_COLLECTED]->active
                             && game->coinSpritePos[c].y <= 160 ? game->coinBounceTimer[c] : 0;
     sTable.fadeOverlay = (REG_BLDCNT & (BLDCNT_TGT1_BG0 | BLDCNT_TGT1_OBJ)) == (BLDCNT_TGT1_BG0 | BLDCNT_TGT1_OBJ);

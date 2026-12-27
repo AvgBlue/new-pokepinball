@@ -14,8 +14,11 @@
 enum
 {
     ROM_Sentinel = 0x0100, /* the entry point: never run again */
-    SOUND_BANK = 0x0F,     /* one of the five with the engine and every cry */
+    SOUND_BANK = 0x0F,     /* one of the five with the engine and every cry, all at the same addresses */
+    LAST_SONG_BANK = 0x13, /* (each of the five has songs of its own) */
+    BANKS_COPIED = 0x20,
     ROM_InitSound = 0x4000, /* Func_3c000 */
+    ROM_PlaySong = 0x4090,  /* PlaySong_BankF; de: the number in its bank */
     ROM_PlaySound = 0x40C0, /* PlaySoundEffect_BankF; de: the number (every bank has the same ones) */
     ROM_PlayCry = 0x40F0,   /* PlayCry_BankF; e: the number */
     ROM_UpdateSound = 0x4180, /* Func_3c180: once a frame */
@@ -27,6 +30,7 @@ enum
     STACK = 0xDFFE,
     IDLE_LOOP = 0xC000,
 
+    SONG_VOLUME = 0x80, /* of the chip (100h: all) */
     LAST_SOUND = 0x4D,
     LONGEST = 600,      /* frames: none lasts as much */
     SETTLE = 4,         /* frames */
@@ -34,7 +38,7 @@ enum
     STEPS = 100000,
 };
 
-static struct
+typedef struct
 {
     struct mCore *core;
     const uint8_t *rom;
@@ -43,7 +47,10 @@ static struct
     bool playing;
     int frames;   /* since it began */
     int tail;     /* frames left once its notes are over */
-} C;
+} Machine;
+
+/* Two, for a song goes on under the cries and the sounds. */
+static Machine sSounds, sSongs;
 
 static void Quiet(struct mLogger *logger, int category, enum mLogLevel level, const char *format, va_list args)
 {
@@ -52,24 +59,24 @@ static void Quiet(struct mLogger *logger, int category, enum mLogLevel level, co
 
 static struct mLogger sLogger = {.log = Quiet};
 
-void GbCry_Close(void)
+static void Close(Machine *m)
 {
-    if (C.core != NULL)
+    if (m->core != NULL)
     {
-        mCoreConfigDeinit(&C.core->config);
-        C.core->deinit(C.core);
+        mCoreConfigDeinit(&m->core->config);
+        m->core->deinit(m->core);
     }
-    memset(&C, 0, sizeof(C));
+    memset(m, 0, sizeof(*m));
 }
 
-bool GbCry_Open(const uint8_t *rom, unsigned rate)
+static bool Open(Machine *m, const uint8_t *rom, unsigned rate)
 {
     struct mCore *core;
     struct VFile *file;
 
-    if (C.core != NULL && C.rom == rom && C.rate == rate)
+    if (m->core != NULL && m->rom == rom && m->rate == rate)
         return true;
-    GbCry_Close();
+    Close(m);
     mLogSetDefaultLogger(&sLogger);
     core = GBCoreCreate();
     if (core == NULL)
@@ -78,9 +85,9 @@ bool GbCry_Open(const uint8_t *rom, unsigned rate)
         return false;
     mCoreInitConfig(core, NULL);
     mCoreConfigSetValue(&core->config, "gb.model", "CGB");
-    /* (No picture: without a buffer for it, the core draws none. The banks up to
-     * the sound's are copied: the caller's ROM may go before this does.) */
-    file = VFileMemChunk(rom, (SOUND_BANK + 1) * 0x4000);
+    /* (No picture: without a buffer for it, the core draws none. The banks with
+     * the sound are copied: the caller's ROM may go before this does.) */
+    file = VFileMemChunk(rom, BANKS_COPIED * 0x4000);
     if (file == NULL || !core->loadROM(core, file))
     {
         if (file != NULL && core->board != NULL && ((struct GB *)core->board)->romVf != file) /* (else the core closes it) */
@@ -89,44 +96,50 @@ bool GbCry_Open(const uint8_t *rom, unsigned rate)
         core->deinit(core);
         return false;
     }
-    C.core = core, C.rom = rom, C.rate = rate;
+    m->core = core, m->rom = rom, m->rate = rate;
     return true;
 }
 
 /* Runs one of the ROM's routines to its end. */
-static bool Call(uint16_t address)
+static bool Call(Machine *m, uint16_t address)
 {
-    struct SM83Core *cpu = C.core->cpu;
+    struct SM83Core *cpu = m->core->cpu;
 
     cpu->sp = STACK - 2;
-    C.core->busWrite8(C.core, STACK - 2, ROM_Sentinel & 0xFF);
-    C.core->busWrite8(C.core, STACK - 1, ROM_Sentinel >> 8);
+    m->core->busWrite8(m->core, STACK - 2, ROM_Sentinel & 0xFF);
+    m->core->busWrite8(m->core, STACK - 1, ROM_Sentinel >> 8);
+    cpu->halted = false;
     cpu->pc = address;
     cpu->memory.setActiveRegion(cpu, address);
     for (int i = 0; i < STEPS && cpu->pc != ROM_Sentinel; i++)
-        C.core->step(C.core);
+        m->core->step(m->core);
     if (cpu->pc != ROM_Sentinel)
         return false;
-    /* Until the next one, it goes round there: jr IDLE_LOOP. */
+    /* Until the next one, it goes round there: Prepare. */
     cpu->pc = IDLE_LOOP;
     cpu->memory.setActiveRegion(cpu, IDLE_LOOP);
     return true;
 }
 
-/* The machine from its start, its sound engine on. */
-static bool Prepare(void)
+/* The machine from its start, that bank's sound engine on. */
+static bool Prepare(Machine *m, int bank)
 {
-    struct mCore *core = C.core;
+    struct mCore *core = m->core;
     struct SM83Core *cpu = core->cpu;
 
-    C.ready = false;
+    m->ready = false;
     core->reset(core);
     cpu->irqPending = false;
     core->busWrite8(core, 0xFFFF, 0);              /* no interrupts: the game's are not to run */
     core->busWrite8(core, 0xFF00 + GB_REG_LCDC, 0); /* nor its picture */
-    core->busWrite8(core, IDLE_LOOP, 0x18), core->busWrite8(core, IDLE_LOOP + 1, 0xFE);
-    core->busWrite8(core, MBC5RomBank, SOUND_BANK);
-    if (!Call(ROM_InitSound))
+    /* jr IDLE_LOOP. A song, which sounds all the time, sleeps instead (halt: nothing
+     * wakes it), and a frame takes half as long. */
+    core->busWrite8(core, IDLE_LOOP, m == &sSongs ? 0x76 : 0x18), core->busWrite8(core, IDLE_LOOP + 1, 0xFE);
+    /* Its loudest notes go over what 16 bits hold: at half, all of them fit. */
+    if (m == &sSongs)
+        ((struct GB *)core->board)->audio.masterVolume = SONG_VOLUME;
+    core->busWrite8(core, MBC5RomBank, bank);
+    if (!Call(m, ROM_InitSound))
         return false;
     /* The chip pops as it is turned on and its volume set (InitSound leaves it at
      * 0, and the first note's update at 77h): that is not heard. */
@@ -136,30 +149,31 @@ static bool Prepare(void)
     for (int i = 0; i < 2; i++)
     {
         blip_clear(core->getAudioChannel(core, i));
-        blip_set_rates(core->getAudioChannel(core, i), core->frequency(core), C.rate);
+        blip_set_rates(core->getAudioChannel(core, i), core->frequency(core), m->rate);
     }
-    C.ready = true;
+    m->ready = true;
     return true;
 }
 
-static bool Start(uint16_t routine, int number)
+static bool Start(Machine *m, uint16_t routine, int number)
 {
-    struct SM83Core *cpu = C.core->cpu;
+    struct SM83Core *cpu = m->core->cpu;
 
     cpu->de = number;
-    if (!Call(routine))
+    if (!Call(m, routine))
     {
-        C.ready = false;
+        m->ready = false;
         return false;
     }
-    C.playing = true, C.frames = 0, C.tail = TAIL;
+    m->playing = true, m->frames = 0, m->tail = TAIL;
     return true;
 }
 
 bool GbCry_Start(const uint8_t *rom, int number, unsigned rate)
 {
     GbCry_Stop();
-    return rom != NULL && number >= 1 && number <= 151 && GbCry_Open(rom, rate) && Prepare() && Start(ROM_PlayCry, number);
+    return rom != NULL && number >= 1 && number <= 151 && GbCry_Open(rom, rate) && Prepare(&sSounds, SOUND_BANK)
+        && Start(&sSounds, ROM_PlayCry, number);
 }
 
 bool GbCry_StartSound(const uint8_t *rom, int number, unsigned rate)
@@ -167,27 +181,27 @@ bool GbCry_StartSound(const uint8_t *rom, int number, unsigned rate)
     GbCry_Stop();
     /* (They come with every blow: the machine goes on from the one before, as the
      * old game does. From its start each would take some hundred times as long.) */
-    return rom != NULL && number >= 1 && number <= LAST_SOUND && GbCry_Open(rom, rate) && (C.ready || Prepare())
-        && Start(ROM_PlaySound, number);
+    return rom != NULL && number >= 1 && number <= LAST_SOUND && GbCry_Open(rom, rate) && (sSounds.ready || Prepare(&sSounds, SOUND_BANK))
+        && Start(&sSounds, ROM_PlaySound, number);
 }
 
-static bool Sounding(void)
+static bool Sounding(Machine *m)
 {
     for (int i = 0; i < 4; i++)
-        if (C.core->busRead8(C.core, wChannel4 + i * CHANNEL_SIZE + CHANNEL_FLAGS) & 1)
+        if (m->core->busRead8(m->core, wChannel4 + i * CHANNEL_SIZE + CHANNEL_FLAGS) & 1)
             return true;
     return false;
 }
 
-bool GbCry_Read(int16_t *out, int frames)
+static bool Read(Machine *m, int16_t *out, int frames, bool ends)
 {
     struct blip_t *left, *right;
     int got = 0;
 
     memset(out, 0, sizeof(*out) * 2 * (size_t)frames);
-    if (!C.playing)
+    if (!m->playing)
         return false;
-    left = C.core->getAudioChannel(C.core, 0), right = C.core->getAudioChannel(C.core, 1);
+    left = m->core->getAudioChannel(m->core, 0), right = m->core->getAudioChannel(m->core, 1);
     while (got < frames)
     {
         int n = blip_samples_avail(left);
@@ -199,24 +213,56 @@ bool GbCry_Read(int16_t *out, int frames)
         got += n;
         if (got == frames)
             break;
-        if (C.tail == 0 || C.frames++ == LONGEST || !Call(ROM_UpdateSound))
+        if ((ends && (m->tail == 0 || m->frames++ == LONGEST)) || !Call(m, ROM_UpdateSound))
         {
-            C.playing = false;
+            m->playing = false;
             break;
         }
-        C.core->runFrame(C.core);
-        if (!Sounding())
-            C.tail--;
+        m->core->runFrame(m->core);
+        if (ends && !Sounding(m))
+            m->tail--;
     }
     return true;
 }
 
+bool GbCry_Open(const uint8_t *rom, unsigned rate)
+{
+    return Open(&sSounds, rom, rate);
+}
+
+bool GbCry_Read(int16_t *out, int frames)
+{
+    return Read(&sSounds, out, frames, true);
+}
+
 bool GbCry_Playing(void)
 {
-    return C.playing;
+    return sSounds.playing;
 }
 
 void GbCry_Stop(void)
 {
-    C.playing = false;
+    sSounds.playing = false;
+}
+
+void GbCry_Close(void)
+{
+    Close(&sSounds);
+}
+
+bool GbSong_Start(const uint8_t *rom, int bank, int number, unsigned rate)
+{
+    GbSong_Stop();
+    return rom != NULL && bank >= SOUND_BANK && bank <= LAST_SONG_BANK && number >= 1 && Open(&sSongs, rom, rate)
+        && Prepare(&sSongs, bank) && Start(&sSongs, ROM_PlaySong, number);
+}
+
+bool GbSong_Read(int16_t *out, int frames)
+{
+    return Read(&sSongs, out, frames, false);
+}
+
+void GbSong_Stop(void)
+{
+    sSongs.playing = false;
 }

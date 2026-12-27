@@ -136,6 +136,7 @@ typedef struct
         int species, evolvesTo; /* its Pokémon (-1 none); the evolution's next stage */
         int flag;               /* the Pokédex's on evolvesTo */
         bool whole;             /* all of it on its card, not its portrait's pose */
+        uint8_t side;           /* the travel's, when only one counts: 1 left, 2 right; 0 either */
     } banner;
     struct
     {

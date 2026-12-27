@@ -1844,7 +1844,8 @@ static void BannerText(const FeBoardState *st, char *out, int size)
         snprintf(out, size, "%s", FeText(TX_BANNER_EVOLUTION_HELP));
         break;
     case FE_BANNER_TRAVEL:
-        snprintf(out, size, "%s", FeText(TX_BANNER_TRAVEL_HELP));
+        snprintf(out, size, "%s", FeText(st->banner.side == 1   ? TX_BANNER_TRAVEL_HELP_LEFT
+                                         : st->banner.side == 2 ? TX_BANNER_TRAVEL_HELP_RIGHT : TX_BANNER_TRAVEL_HELP));
         break;
     case FE_BANNER_JIRACHI:
         snprintf(out, size, "%s", FeText(TX_BANNER_JIRACHI_HELP));

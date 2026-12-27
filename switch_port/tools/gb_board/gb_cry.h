@@ -8,7 +8,8 @@
  * The cry of any of the 151, as the player's own Pokémon Pinball (Game Boy
  * Color) ROM plays it: its sound engine, alone in a machine of its own and
  * without a picture. It is made as it is heard, a frame of the Game Boy's at a
- * time, so there is nothing to load before and nothing to keep.
+ * time, so there is nothing to load before and nothing to keep. Its other
+ * sounds and its songs come the same way.
  */
 
 /* rom: that game's, whole; what is needed of it is copied. rate: samples in a
@@ -25,5 +26,14 @@ bool GbCry_Read(int16_t *out, int frames);
 bool GbCry_Playing(void);
 void GbCry_Stop(void);
 void GbCry_Close(void);
+
+/* A song of the same ROM's, by the bank that has it (0Fh to 13h) and its number
+ * there (pret's constants/song_constants.asm), from its beginning. In a machine
+ * of its own: the cries and sounds neither cut it nor take its channels. It does
+ * not end: every one that is used repeats. */
+bool GbSong_Start(const uint8_t *rom, int bank, int number, unsigned rate);
+/* As GbCry_Read; when nothing asks for more, the song waits where it is. */
+bool GbSong_Read(int16_t *out, int frames);
+void GbSong_Stop(void);
 
 #endif
