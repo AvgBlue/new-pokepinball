@@ -11,8 +11,13 @@ GNU's linker does for the other builds is done here in the sources:
   defines it and as __wrap_NAME in those that call it;
 - the game's own memory (scripts/game_ram.py's table): its variables go to
   two sections of their own, whose ends the linker names.
+
+XCODE_ADDON=FILE.py (in the environment) puts an add-on in the project
+(switch_port/include/fe_addon.h). The file has WRAPPED, the names it puts
+itself around, and add(kit), which writes its sources with what is here and
+returns {'defines': [], 'headers': [], 'ldflags': []} for the target.
 """
-import glob, hashlib, os, re, shutil, subprocess, sys
+import glob, hashlib, importlib.util, os, re, shutil, subprocess, sys
 
 UP, DATA, OUT = (os.path.abspath(p) for p in sys.argv[1:4])
 SP = f'{UP}/switch_port'
@@ -22,6 +27,13 @@ WRAPPED = ('m4aSongNumStart m4aSongNumStartOrChange m4aSongNumStartOrContinue m4
            'm4aMPlayFadeIn m4aMPlayImmInit m4aMPlayTempoControl m4aMPlayVolumeControl m4aMPlayPitchControl '
            'm4aMPlayPanpotControl MPlayStart MPlayContinue MPlayFadeOut SetPokemonCryTone PlayRumble '
            'UpdateRubyBoardAnimations UpdateSapphireBoardAnimations LoadSpriteSets').split()
+ADDON = None
+if os.environ.get('XCODE_ADDON'):
+    spec = importlib.util.spec_from_file_location('xcode_addon', os.environ['XCODE_ADDON'])
+    ADDON = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ADDON)
+    WRAPPED += ADDON.WRAPPED
+EXTRA = {'defines': [], 'headers': [], 'ldflags': []}
 NAME = 'PokePinball'
 VERSION = re.search(r'^GAME_VERSION\s*[:?]?=\s*(\S+)', open(f'{SP}/product.mk').read(), re.M)[1]
 
@@ -75,15 +87,19 @@ def main():
             # (Apple's assembler has no .bss.code; nothing runs from there.)
             text = text.replace('__attribute__((section(".bss.code")))', '')
             write(f'{S}/{folder}/{base}', ram + head + extra + f'#line 1 "{base}"\n' + text)
+    for path in sorted(glob.glob(f'{SP}/bridge/*.c')):
+        text = read(path)
+        head, own = wrap(text)
+        # In the bridge every plain name is the wrapped one, but what an add-on puts itself around.
+        for n in own:
+            if ADDON and n in ADDON.WRAPPED:
+                owners.setdefault(n, []).append(os.path.basename(path))
+            else:
+                head = head.replace(f' __real_{n}\n', f' __wrap_{n}\n')
+        write(f'{S}/Bridge/{os.path.basename(path)}', head + f'#line 1 "{os.path.basename(path)}"\n' + text)
     missing = [n for n in WRAPPED if len(owners.get(n, [])) != 1]
     if missing:
         sys.exit(f'make_xcode: not defined once: {[(n, owners.get(n)) for n in missing]}')
-    for path in sorted(glob.glob(f'{SP}/bridge/*.c')):
-        text = read(path)
-        head, _ = wrap(text)
-        # In the bridge every plain name is the wrapped one.
-        head = head.replace(' __real_', ' __wrap_')
-        write(f'{S}/Bridge/{os.path.basename(path)}', head + f'#line 1 "{os.path.basename(path)}"\n' + text)
     for h in glob.glob(f'{SP}/bridge/*.h'):
         copy(h, f'{S}/Bridge/{os.path.basename(h)}')
     # The port.
@@ -146,8 +162,10 @@ def main():
         f'    __asm__ volatile(".globl _{n}\\n\\t.alt_entry _{n}\\n\\t.set _{n}, _gMain + %c0" :: "i"({e}));\n'
         for n, e in a) + '}\n')
     # Data.
+    # (Its tables of functions name some of the wrapped ones.)
     for p in glob.glob(f'{DATA}/*.s'):
-        copy(p, f'{S}/Data/{os.path.basename(p)}')
+        write(f'{S}/Data/{os.path.basename(p)}',
+              re.sub(rf'(?<![\w$.])_({"|".join(WRAPPED)})(?![\w$.])', r'___wrap_\1', read(p)))
     bss = ['/* sym_bss.txt\'s buffers, in the original\'s order (code runs from one into the next). */',
            '\t.section __DATA,__nxram_b', '\t.p2align 5']
     for line in read(f'{GEN}/ram_bss.s').splitlines()[3:]:
@@ -180,6 +198,8 @@ __attribute__((constructor)) static void Measure(void)
         copy(f'{UP}/{n}', f'{OUT}/Licences/{n}')
     shutil.copytree(f'{UP}/licenses', f'{OUT}/Licences/licenses')
     icon(f'{SP}/icon/icon.jpg')
+    if ADDON:
+        EXTRA.update(ADDON.add(sys.modules[__name__]))
     copy(f'{UP}/ios_port/README.md', f'{OUT}/README.md')
     project()
 
@@ -275,11 +295,11 @@ def project():
         'LD_RUNPATH_SEARCH_PATHS': '"$(inherited) @executable_path/Frameworks"',
         'HEADER_SEARCH_PATHS': lst(['"$(SRCROOT)/Headers/iPhone"', '"$(SRCROOT)/Headers/Port"', '"$(SRCROOT)/Generated"',
                                     '"$(SRCROOT)/Headers/ThirdParty/stb_vorbis"',
-                                    '"$(SRCROOT)/Headers/ThirdParty/mgba"'], '\t\t\t\t'),
+                                    '"$(SRCROOT)/Headers/ThirdParty/mgba"'] + EXTRA['headers'], '\t\t\t\t'),
         'OTHER_CFLAGS': lst(flags, '\t\t\t\t'),
         'GCC_PREPROCESSOR_DEFINITIONS': lst(['PORTABLE=1', 'PLATFORM_SWITCH=1', 'ROM_IMPORT=1', 'NX_PHONE=1', 'NX_IOS=1',
-                                             'NX_GLES=1', 'NX_ES30=1', 'NX_MUSIC_STB=1', 'GLES_SILENCE_DEPRECATION=1'], '\t\t\t\t'),
-        'OTHER_LDFLAGS': lst(['-lz'] + sum((['-framework', f] for f in fw), []), '\t\t\t\t'),
+                                             'NX_GLES=1', 'NX_ES30=1', 'NX_MUSIC_STB=1', 'GLES_SILENCE_DEPRECATION=1'] + EXTRA['defines'], '\t\t\t\t'),
+        'OTHER_LDFLAGS': lst(['-lz'] + sum((['-framework', f] for f in fw), []) + EXTRA['ldflags'], '\t\t\t\t'),
         # The game's arithmetic and its renderer want this in Debug too.
         'GCC_OPTIMIZATION_LEVEL': '2',
     }

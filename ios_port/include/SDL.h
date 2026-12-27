@@ -6,11 +6,14 @@
  * names and values are SDL2's, so that the shared code is the same on every
  * platform. Not a replacement for SDL: only what is here works.
  */
+#include <stdarg.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 typedef uint8_t Uint8;
 typedef int16_t Sint16;
@@ -25,6 +28,16 @@ extern int SDL_main(int argc, char **argv);
 
 #define SDL_VERSION_ATLEAST(X, Y, Z) ((X) * 10000 + (Y) * 100 + (Z) <= 23000)
 
+/* ── The C library's, by SDL's names (Apple's has them all) ── */
+#define SDL_arraysize(array) (sizeof(array) / sizeof((array)[0]))
+#define SDL_memset memset
+#define SDL_snprintf snprintf
+#define SDL_vsnprintf vsnprintf
+#define SDL_strlcpy strlcpy
+#define SDL_strlcat strlcat
+#define SDL_strcasecmp strcasecmp
+#define SDL_strtokr strtok_r
+
 /* ── Start, errors, hints, time ── */
 #define SDL_INIT_AUDIO 0x10u
 #define SDL_INIT_VIDEO 0x20u
@@ -36,6 +49,7 @@ const char *SDL_GetError(void);
 #define SDL_SetHint(name, value) ((void)0)
 void SDL_free(void *p);
 Uint32 SDL_GetTicks(void);
+Uint64 SDL_GetTicks64(void);
 #define SDL_TICKS_PASSED(A, B) ((Sint32)((B) - (A)) <= 0)
 Uint64 SDL_GetPerformanceCounter(void);
 Uint64 SDL_GetPerformanceFrequency(void);
@@ -81,6 +95,7 @@ enum
     SDL_APP_DIDENTERFOREGROUND = 0x106,
     SDL_KEYDOWN = 0x300,
     SDL_KEYUP = 0x301,
+    SDL_TEXTINPUT = 0x303,
     SDL_MOUSEMOTION = 0x400,
     SDL_MOUSEBUTTONDOWN = 0x401,
     SDL_MOUSEBUTTONUP = 0x402,
@@ -106,6 +121,7 @@ typedef enum
     SDL_SCANCODE_RETURN = 40, SDL_SCANCODE_ESCAPE = 41, SDL_SCANCODE_BACKSPACE = 42, SDL_SCANCODE_TAB = 43,
     SDL_SCANCODE_SLASH = 56, SDL_SCANCODE_F11 = 68,
     SDL_SCANCODE_RIGHT = 79, SDL_SCANCODE_LEFT = 80, SDL_SCANCODE_DOWN = 81, SDL_SCANCODE_UP = 82,
+    SDL_SCANCODE_KP_ENTER = 88,
     SDL_SCANCODE_LSHIFT = 225, SDL_SCANCODE_RSHIFT = 229,
     SDL_SCANCODE_AC_BACK = 270,
     SDL_NUM_SCANCODES = 512
@@ -124,6 +140,7 @@ typedef Sint64 SDL_TouchID;
 typedef Sint64 SDL_FingerID;
 
 typedef struct { Uint32 type, timestamp, windowID; Uint8 state, repeat; SDL_Keysym keysym; } SDL_KeyboardEvent;
+typedef struct { Uint32 type, timestamp, windowID; char text[32]; } SDL_TextInputEvent;
 typedef struct { Uint32 type, timestamp; Sint32 x, y; } SDL_MouseMotionEvent;
 typedef struct { Uint32 type, timestamp; Uint8 button; Sint32 x, y; } SDL_MouseButtonEvent;
 typedef struct { Uint32 type, timestamp; Sint32 x, y; float preciseX, preciseY; } SDL_MouseWheelEvent;
@@ -136,6 +153,7 @@ typedef union
 {
     Uint32 type;
     SDL_KeyboardEvent key;
+    SDL_TextInputEvent text;
     SDL_MouseMotionEvent motion;
     SDL_MouseButtonEvent button;
     SDL_MouseWheelEvent wheel;
@@ -219,17 +237,21 @@ typedef struct SDL_Thread SDL_Thread;
 typedef struct SDL_mutex SDL_mutex;
 typedef struct SDL_cond SDL_cond;
 typedef struct SDL_sem SDL_sem;
+#define SDLCALL
 typedef int (*SDL_ThreadFunction)(void *data);
 SDL_Thread *SDL_CreateThread(SDL_ThreadFunction fn, const char *name, void *data);
 SDL_Thread *SDL_CreateThreadWithStackSize(SDL_ThreadFunction fn, const char *name, size_t stack, void *data);
 void SDL_WaitThread(SDL_Thread *thread, int *status);
 SDL_mutex *SDL_CreateMutex(void);
 int SDL_LockMutex(SDL_mutex *mutex);
+int SDL_TryLockMutex(SDL_mutex *mutex); /* not 0: it is taken */
 int SDL_UnlockMutex(SDL_mutex *mutex);
 SDL_cond *SDL_CreateCond(void);
 int SDL_CondSignal(SDL_cond *cond);
 int SDL_CondWait(SDL_cond *cond, SDL_mutex *mutex);
 SDL_sem *SDL_CreateSemaphore(Uint32 value);
+void SDL_DestroySemaphore(SDL_sem *sem);
+int SDL_SemWait(SDL_sem *sem);
 int SDL_SemPost(SDL_sem *sem);
 int SDL_SemWaitTimeout(SDL_sem *sem, Uint32 ms);
 

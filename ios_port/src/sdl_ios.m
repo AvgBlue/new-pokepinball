@@ -58,13 +58,18 @@ static double Now(void)
     return SDL_GetPerformanceCounter() / 1e9;
 }
 
-Uint32 SDL_GetTicks(void)
+Uint64 SDL_GetTicks64(void)
 {
     static Uint64 start;
 
     if (start == 0)
         start = SDL_GetPerformanceCounter();
-    return (Uint32)((SDL_GetPerformanceCounter() - start) / 1000000u);
+    return (SDL_GetPerformanceCounter() - start) / 1000000u;
+}
+
+Uint32 SDL_GetTicks(void)
+{
+    return (Uint32)SDL_GetTicks64();
 }
 
 int SDL_SetThreadPriority(SDL_ThreadPriority priority)
@@ -271,6 +276,15 @@ static Uint8 sKeys[SDL_NUM_SCANCODES];
         e.key.state = sKeys[code] = down;
         e.key.keysym.scancode = (SDL_Scancode)code;
         SDL_PushEvent(&e);
+        /* What it writes (the keys that write nothing have a long name or a control code). */
+        NSString *text = down ? press.key.characters : nil;
+        if (text.length == 1 && [text characterAtIndex:0] >= ' ' && [text characterAtIndex:0] != 0x7f)
+        {
+            SDL_Event t = {.text = {.type = SDL_TEXTINPUT}};
+
+            snprintf(t.text.text, sizeof(t.text.text), "%s", text.UTF8String ?: "");
+            SDL_PushEvent(&t);
+        }
     }
 }
 
@@ -1088,6 +1102,11 @@ int SDL_LockMutex(SDL_mutex *m)
     return pthread_mutex_lock(&m->m);
 }
 
+int SDL_TryLockMutex(SDL_mutex *m)
+{
+    return pthread_mutex_trylock(&m->m) == 0 ? 0 : 1; /* SDL_MUTEX_TIMEDOUT */
+}
+
 int SDL_UnlockMutex(SDL_mutex *m)
 {
     return pthread_mutex_unlock(&m->m);
@@ -1122,6 +1141,25 @@ SDL_sem *SDL_CreateSemaphore(Uint32 value)
     pthread_cond_init(&s->c, NULL);
     s->value = value;
     return s;
+}
+
+void SDL_DestroySemaphore(SDL_sem *s)
+{
+    if (s == NULL)
+        return;
+    pthread_cond_destroy(&s->c);
+    pthread_mutex_destroy(&s->m);
+    free(s);
+}
+
+int SDL_SemWait(SDL_sem *s)
+{
+    pthread_mutex_lock(&s->m);
+    while (s->value == 0)
+        pthread_cond_wait(&s->c, &s->m);
+    s->value--;
+    pthread_mutex_unlock(&s->m);
+    return 0;
 }
 
 int SDL_SemPost(SDL_sem *s)
