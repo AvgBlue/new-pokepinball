@@ -110,9 +110,28 @@ chmod a-w "$DATA"
 refuses 11 "a data folder that cannot be written" "could not be written" "rom=$ROM"
 chmod u+w "$DATA"
 (ulimit -f 20000; trap '' XFSZ; NO_FRAMES=1; refuses 10 "no room for game.pack" "could not be saved" "rom=$ROM"; exit $FAILED) || FAILED=1
-python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1], "w").write(sys.argv[2], "a.gba")' "$WORK/rom.zip" "$WORK/cut.gba"
-refuses 7 "a compressed one" "compressed" "rom=$WORK/rom.zip"
 works "and then the good ROM" "rom=$ROM"
+
+# In a ZIP (nx_zip.c): the same ROMs, read out of it. zip METHOD FILE=NAME...: rom.zip.
+zip() { python3 - "$WORK/rom.zip" "$@" <<'PY'
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1], "w", getattr(zipfile, "ZIP_" + sys.argv[2])) as z:
+    for pair in sys.argv[3:]:
+        z.write(*pair.split("=", 1))
+PY
+}
+echo "read me" >"$WORK/note"
+new; zip DEFLATED "$ROM=Pinball (USA).gba"; works "a ZIP" "rom=$WORK/rom.zip"
+new; zip STORED "$ROM=rom.GBA"; works "a ZIP that is not compressed" "rom=$WORK/rom.zip"
+new; zip DEFLATED "$WORK/note=a.txt" "$WORK/note=__MACOSX/._rom.gba" "$ROM=games/rom.gba"; works "a ZIP with other files" "rom=$WORK/rom.zip"
+new; zip DEFLATED "$ROM=rom.bin"; works "a ZIP with one file, of another name" "rom=$WORK/rom.zip"
+new; zip DEFLATED "$WORK/cut.gba=rom.gba"; refuses 4 "a ZIP with a ROM cut short" "cut short" "rom=$WORK/rom.zip"
+zip DEFLATED "$WORK/long.gba=rom.gba"; refuses 5 "a ZIP with a longer ROM" "longer" "rom=$WORK/rom.zip"
+zip DEFLATED "$WORK/changed.gba=rom.gba"; refuses 6 "a ZIP with a changed ROM" "SHA-1" "rom=$WORK/rom.zip"
+zip DEFLATED "$WORK/note=a.txt" "$WORK/note=b.txt"; refuses 2 "a ZIP with no ROM" "no .gba file" "rom=$WORK/rom.zip"
+zip STORED "$ROM=rom.gba"; poke 4000000 'Z!' "$WORK/rom.zip"; refuses 7 "a damaged ZIP" "could not be extracted" "rom=$WORK/rom.zip"
+zip DEFLATED "$ROM=rom.gba"; head -c $(($(stat -c %s "$WORK/rom.zip") / 2)) "$WORK/rom.zip" >"$WORK/half.zip"; refuses 7 "half a ZIP" "could not be extracted" "rom=$WORK/half.zip"
+printf '7z\274\257\047\034 and the rest' >"$WORK/rom.7z"; refuses 7 "another archive" "compressed" "rom=$WORK/rom.7z"
 
 # The screen. In the list, Games/ is the first row; in Games/, the ROM the second.
 cp "$WORK/cut.gba" "$HOME/Downloads/Games/a cut one.gba"; cp "$ROM" "$HOME/Downloads/Games/Pinball (USA).GBA"
@@ -144,6 +163,10 @@ new; offer '200 B\n204 -\n230 B\n234 -\n'; [ ! -e "$DATA/gameboy.gbc" ] && in_ga
 if [ -n "${GB_ROM:-}" ]; then
     new; cp "$GB_ROM" "$WORK/twohome/Downloads/other.gbc"; offer ''
     cmp -s "$GB_ROM" "$DATA/gameboy.gbc" && in_game && say ok "both ROMs in the first run" || say WRONG "both ROMs: $(ls "$DATA" | tr '\n' ' ')$(tail -2 "$WORK/err")"
+    # (After ruby.gba by its name: the game's list has the ZIPs too.)
+    new; rm "$WORK/twohome/Downloads/other.gbc"; zip DEFLATED "$GB_ROM=pinball.gbc"; mv "$WORK/rom.zip" "$WORK/twohome/Downloads/z.zip"; offer ''
+    cmp -s "$GB_ROM" "$DATA/gameboy.gbc" && in_game && say ok "the Game Boy's in a ZIP" || say WRONG "the Game Boy's in a ZIP: $(ls "$DATA" | tr '\n' ' ')$(tail -2 "$WORK/err")"
+    rm "$WORK/twohome/Downloads/z.zip"
 else
     echo "NOT TRIED: the right Game Boy ROM (GB_ROM=FILE)"
 fi

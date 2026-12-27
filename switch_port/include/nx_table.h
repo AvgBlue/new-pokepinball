@@ -329,6 +329,9 @@ bool NxTable_HasBackglass(void);
 /* The camera goes to the backglass, whatever the player's zoom and tilt, and
  * comes back when it is no longer asked. Said each frame. */
 void NxTable_FocusBackglass(bool on);
+/* Both undone at once: a board starts, or the collection draws its own room
+ * after a game left with the shop open. */
+void NxTable_LeaveBackglass(void);
 /* The backglass's point (0 to 1 across and down) under one of the picture's,
  * in pixels; it may be outside. false: none. */
 bool NxTable_BackglassAt(float x, float y, float *u, float *v);

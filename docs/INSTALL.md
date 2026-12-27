@@ -9,11 +9,11 @@ Builds are on the repository's [releases page](../../../releases).
 
 - **Your own ROM** of *Pokémon Pinball: Ruby & Sapphire*, dumped from your cartridge: the American
   version, code `BPPE`, exactly 8 MB, SHA-1 `9fec81ce2c5df589e0371a0bf2f92a5fe8db730b`. A
-  European or Japanese copy, a translation, a patched or trimmed ROM, or a `.zip` is refused, and
-  the screen says why. Take the `.gba` out of any archive first.
+  European or Japanese copy, a translation, or a patched or trimmed ROM is refused, and the screen
+  says why. It can be inside a `.zip`; take it out of any other archive (`.7z`, `.rar`) first.
 - **For the Red and Blue tables, a second ROM**, which is optional: *Pokémon Pinball* for Game Boy Color,
   the American version, code `VPHE`, exactly 1 MB, SHA-1 `9402014d14969432142abfde728c6f1a10ee4dac`, as a
-  `.gbc` file. See [The Red and Blue tables](#the-red-and-blue-tables).
+  `.gbc` file, in a `.zip` or not. See [The Red and Blue tables](#the-red-and-blue-tables).
 - **A connection the first time**, for the 3D models (`models.pack`, downloaded once and checked; and
   `models-gb.pack`, for who adds the second ROM). Without one, on PC and Switch, download them on
   another device, from the addresses in [`switch_port/models.lock`](../switch_port/models.lock), and copy
@@ -140,7 +140,7 @@ saves go with it, and the game asks for the ROM again.
 | :--- | :--- |
 | *It is another region's version* | The American ROM is the only one supported: `BPPE`, and `VPHE` for Red and Blue. |
 | *It is not an exact copy* / *The file is too long* | The ROM was patched, translated or changed: dump it again from the cartridge. |
-| *The file is compressed* | Take the `.gba` or `.gbc` out of the archive and choose that. |
+| *The file is compressed* | It is a `.7z` or `.rar`, or a `.zip` that cannot be read. Take the `.gba` or `.gbc` out of the archive and choose that. |
 | *Open it through a game* (Switch) | See the Switch section: hold R while starting a game. |
 | *The date or time of this device is wrong* | Set the device's date and time right and try again: with them wrong, no secure connection can be made. |
 | *The server does not have the file right now* | The models' server does not answer: try later, or copy `models.pack` by hand. |

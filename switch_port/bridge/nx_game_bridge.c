@@ -124,7 +124,12 @@ static u16 ShopKeys(u16 keys)
     static bool8 sStep;
     struct PinballGame *g = gCurrentPinballGame;
     int goal = FeBoard_CursorGoal(), cursor, count, d;
+    static u16 sEarly; // pressed before the cards could be seen: not until let go
 
+    if (!FeBoard_ChoiceSeen())
+        sEarly = keys & (A_BUTTON | B_BUTTON | DPAD_ANY);
+    sEarly &= keys;
+    keys &= ~sEarly;
     if (goal < 0)
         return keys;
     cursor = g->evolutionShopActive ? g->evolvingPartyIndex : g->shopItemCursor;

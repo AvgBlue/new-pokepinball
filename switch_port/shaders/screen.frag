@@ -7,7 +7,8 @@ void main() {
     MED vec4 c = texture(uTex0, vUv);
     // Its pixels, four to a LED, while each has enough of the scene's to be
     // seen without beating against them.
-    vec2 p = vNormal.xy * 4.0, w = fwidth(p);
+    // (From vUv: vNormal has too few digits for it on phones.)
+    vec2 p = vUv * uDisplay.xy * 8.0, w = fwidth(p);
     vec2 f = abs(fract(p) - 0.5);
     MED float seam = max(smoothstep(0.3, 0.5, f.x), smoothstep(0.3, 0.5, f.y));
     c.rgb *= 1.0 - 0.12 * seam * smoothstep(0.4, 0.2, max(w.x, w.y));

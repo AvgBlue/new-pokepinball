@@ -3057,6 +3057,13 @@ int FeBoard_CursorGoal(void)
     return FeBoard_TakesTouch() ? S.goal : -1;
 }
 
+/* (The game takes A and B a third of a second after it opens the shop, as its
+ * own panel is in; on the backglass nothing is seen until the camera nears.) */
+bool FeBoard_ChoiceSeen(void)
+{
+    return !S.showing || !S.panel.cards || Still() || S.clock - S.t0 > PANEL_CARDS + .25f;
+}
+
 bool FeBoard_TakesTouch(void)
 {
     if (S.pause.on)

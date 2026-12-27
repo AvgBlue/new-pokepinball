@@ -337,6 +337,7 @@ static void DrawRoomAt(int background, int hand, const HandView *view, float t, 
         state->intro = flight;
     }
     NxTable_SetFlightTurn(ROOM_TURN);
+    NxTable_LeaveBackglass(); /* (a game left with the shop on it) */
     NxTable_Draw(NxRoom_Frame(), state, target);
     NxTable_SetFlightTurn(1);
     NxTable_SetHandView(0, 0, 0);

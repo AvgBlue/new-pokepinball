@@ -7281,6 +7281,11 @@ void NxTable_FocusBackglass(bool on)
     sGlassWanted = on;
 }
 
+void NxTable_LeaveBackglass(void)
+{
+    sGlassWanted = false, sGlassFocus = 0, sScreenWanted = NULL, sScreenOn = 0;
+}
+
 bool NxTable_BackglassAt(float x, float y, float *u, float *v)
 {
     float o[4], a[4], b[4], p[3], cx, cy;
@@ -9714,7 +9719,7 @@ void NxTable_Draw(const NxBoardFrame *frame, const NxTableState *state, NxGfxTex
     tt = NxPlatform_Trace("table:ao", tt);
     UpdateFollow(state, frame->entered);
     if (frame->entered)
-        sGlassWanted = false, sGlassFocus = 0, sScreenWanted = NULL, sScreenOn = 0;
+        NxTable_LeaveBackglass();
     if (gNxSettings.reduceMotion)
         sGlassFocus = sGlassWanted;
     else

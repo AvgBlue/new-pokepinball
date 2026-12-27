@@ -200,6 +200,9 @@ int FeBoard_Touch(int phase, float x, float y, uint16_t *keys, int max);
 /* The shop's or the evolution's card a touch chose (-1: none): the game's
  * cursor is walked there a step at a time, as the game takes its keys. */
 int FeBoard_CursorGoal(void);
+/* The shop's or the evolution's cards can be seen, if one of them is open:
+ * until then its keys are kept from the game. */
+bool FeBoard_ChoiceSeen(void);
 /* The game is paused and its pause screen is this one, not the original's. */
 bool NxFrontend_PauseShown(void);
 bool FeBoard_PauseShown(void);   /* the pause screen takes the keys */

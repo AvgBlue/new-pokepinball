@@ -583,6 +583,13 @@ void FeUi_TapButtonsAt(const int *buttons, const char *const *words, int count, 
         size *= fmaxf(.4f, (room - count * (pad + gap) + gap) / wordsW);
     for (int i = 0; i < count; i++)
         w += (ws[i] = fmaxf(190 * k, FeUi_TextWidth(words[i], size, FE_FONT_BLACK) + pad)) + gap;
+    /* (A short word's button is wider than it needs: not if they then go over the edges.) */
+    for (int i = 0; i < count && w > room; i++)
+    {
+        float narrow = fmaxf(FeUi_TextWidth(words[i], size, FE_FONT_BLACK) + pad, ws[i] - (w - room));
+
+        w -= ws[i] - narrow, ws[i] = narrow;
+    }
     x = right ? gFeUi.w - w - 40 : (gFeUi.w - w) / 2;
     for (int i = 0; i < count; i++)
     {

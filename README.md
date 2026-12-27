@@ -151,9 +151,9 @@ problems.
 
 1. **Your language**, out of seven. It can be changed later in the options.
 2. **Your ROM.** The game asks for a `.gba` file: an exact copy of the American cartridge
-   (code `BPPE`, 8 MB, SHA-1 `9fec81ce2c5df589e0371a0bf2f92a5fe8db730b`). Other regions, patched
-   ROMs and compressed files are refused, each with its reason. The game copies what it needs into
-   its data folder and does not keep the ROM.
+   (code `BPPE`, 8 MB, SHA-1 `9fec81ce2c5df589e0371a0bf2f92a5fe8db730b`), by itself or in a `.zip`.
+   Other regions, patched ROMs and other archives are refused, each with its reason. The game copies
+   what it needs into its data folder and does not keep the ROM.
 3. **The Game Boy Color ROM, if you have it.** For the Red and Blue tables: a `.gbc` file, an exact copy
    of the American *Pokémon Pinball* (code `VPHE`, 1 MB, SHA-1
    `9402014d14969432142abfde728c6f1a10ee4dac`). You can go on without it and add it later, on the Red

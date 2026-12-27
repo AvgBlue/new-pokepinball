@@ -692,6 +692,7 @@ static void StopPick(void)
 enum
 {
     FOUND_MAX = 100,
+    ZIPS_MAX = 40, /* of them: a folder of other machines' ROMs leaves room for the rest */
     DEPTH_MAX = 6,
     SEARCH_MS = 4000,
 };
@@ -704,14 +705,14 @@ typedef struct
 } Found;
 
 static Found sFound[FOUND_MAX];
-static int sFoundCount;
+static int sFoundCount, sZips;
 static uint32_t sSearchEnd;
 
 static void FreeFound(void)
 {
     for (int i = 0; i < sFoundCount; i++)
         free(sFound[i].path);
-    sFoundCount = 0;
+    sFoundCount = sZips = 0;
 }
 
 static int Rank(const char *path, uint64_t size)
@@ -732,14 +733,22 @@ static int Rank(const char *path, uint64_t size)
     return header[0xAF] == 'E' ? 0 : 1;
 }
 
+static bool IsZip(const char *path)
+{
+    const char *dot = strrchr(path, '.');
+
+    return dot != NULL && strcasecmp(dot, ".zip") == 0;
+}
+
 static bool Wanted(const char *name)
 {
     const char *dot = strrchr(name, '.');
 
     if (dot == NULL || dot == name)
         return false;
-    return strcasecmp(dot, ".zip") == 0 ||
-           (sGameBoy ? strcasecmp(dot, ".gbc") == 0 || strcasecmp(dot, ".gb") == 0 : strcasecmp(dot, ".gba") == 0);
+    if (IsZip(name))
+        return sZips < ZIPS_MAX;
+    return sGameBoy ? strcasecmp(dot, ".gbc") == 0 || strcasecmp(dot, ".gb") == 0 : strcasecmp(dot, ".gba") == 0;
 }
 
 static bool OutOfTime(void)
@@ -780,7 +789,9 @@ static void Search(const char *folder, int depth, const char *const *skip)
                 break;
             sFound[sFoundCount].path = copy;
             sFound[sFoundCount].size = (uint64_t)st.st_size;
-            sFound[sFoundCount].rank = Rank(path, (uint64_t)st.st_size);
+            /* (A ZIP is not opened: many of them would use up the search's time.) */
+            sFound[sFoundCount].rank = IsZip(path) ? 2 : Rank(path, (uint64_t)st.st_size);
+            sZips += IsZip(path);
             sFoundCount++;
         }
         else if (entry->d_type == DT_UNKNOWN && stat(path, &st) == 0 && S_ISDIR(st.st_mode))

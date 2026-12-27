@@ -14,13 +14,14 @@ welcome. A few rules keep this repository publishable, and keep the game the gam
 
 ## Pull requests
 
-1. Fork the repository and make a branch from `main`, one per fix or feature.
+1. Fork the repository and make a branch from `dev`, one per fix or feature. `dev` is the
+   next version; `main` is the last release, and only moves when there is a new one.
 2. Make your change in the clone (never in `build/upstream`, which is generated), run the
    bootstrap again and build.
 3. Run `switch_port/scripts/check.sh` (with `MODELS_PACK`) and make sure it ends with
    *All checks passed*. Then run the game and look at what you changed: on both tables, in
    landscape and portrait, and with the option off if your change adds one.
-4. Open the pull request against `main`. Say what it changes, why, how you tested it (platforms,
+4. Open the pull request against `dev` (GitHub proposes `main`: change it). Say what it changes, why, how you tested it (platforms,
    tables, orientations) and what you did not test. Link the issue it closes.
 
 Keep a pull request to one subject: two fixes are two pull requests.
@@ -33,13 +34,13 @@ in step automatically. For you this means:
 
 - **A merged pull request stays merged.** Your commit is in this repository's history, under your
   name. The sync is a three-way merge: changes made only here are kept, never overwritten.
-- **The maintainer then ports it back** into the development repository by hand, where it goes
-  through the same checks. Until then it is listed as waiting.
+- **The maintainer then brings it back** into the development repository, under your name too, where
+  it goes through the same checks. Until then it is listed as waiting.
 - **It may come back reworded.** If the development tree has moved, the change is adapted there,
   and the next sync brings the adapted version here as part of an *Update from development*
   commit. Your credit stays: in the history, and in the changelog for anything players notice.
 - **If the same lines changed on both sides**, the sync stops and the maintainer resolves it by
-  hand. You may be asked to rebase your branch on the new `main`.
+  hand. You may be asked to rebase your branch on the new `dev`.
 
 So: keep pull requests small and focused; they are easier to merge here and to port back.
 

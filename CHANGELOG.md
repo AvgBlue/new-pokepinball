@@ -5,13 +5,21 @@ on the change they made.
 
 ## Unreleased
 
+### Added
+
 - The shop and the evolution choice open on the cabinet's own screen: the camera flies up from the
   table to it, it comes on, and back when you are done. The shop's cards show the Pokémon that comes,
   posed as on the card that says it is caught, before paintings of its places, or the ball; with the
   original sprites, their original pictures. With "Live cabinet screen" off in the Room options they
-  open over the table as before, with the same cards.
+  open over the table as before, with the same cards. By @AvgBlue (pull request #6).
 - With a finger, the buttons of the shop and the evolution choice (Buy, Leave) float over the picture
-  below the cabinet's screen, large enough for a thumb, upright too.
+  below the cabinet's screen, large enough for a thumb, upright too. By @AvgBlue (pull request #6).
+- The ROMs can be chosen inside a `.zip`, without unpacking them first. By @Aljenci (pull request #3).
+
+### Fixed
+
+- Android 11 and later: the system's bars no longer stay over the picture on coming back to the game
+  from another app. By @artemnovichkov (pull request #1).
 
 ## 2.0.1 — December 2026
 

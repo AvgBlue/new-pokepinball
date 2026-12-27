@@ -23,11 +23,8 @@ import java.io.OutputStream;
  */
 final class FilePick {
     static final int REQUEST = 7301;
-    /**
-     * Room for the 8 MiB ROM plus ZIP container/extra-file overhead (a Stored
-     * 8 MiB ROM inside a .zip is slightly larger than 8 MiB + 1 byte).
-     */
-    private static final int MOST = 16 * 1024 * 1024;
+    /** Room for a ZIP with several games: cut, it would lose its list of files, which is at its end. */
+    private static final int MOST = 64 * 1024 * 1024;
 
     private static final String PREFIX = "picked.gba";
 
