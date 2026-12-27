@@ -5856,7 +5856,7 @@ static bool PlaceSideMons(const NxTableState *state, const NxTableActor *actor, 
             // In its niche, at the outlane's foot.
             static const float niche[2] = GBRED_NICHE;
             x = (actor->x < 120 ? niche[0] : 2 * GBRED_AXIS - niche[0]) + state->shakeX;
-            y = niche[1] + state->shakeY, z = GBRED_STEP;
+            y = niche[1] + state->shakeY + (pichu ? 2.5f : 0), z = GBRED_STEP; /* (its feet are ahead of its middle) */
         }
 #endif
         PlaceMon((pichu ? MON_PICHU : MON_PIKACHU) + k, x, y, z, s, c, 4, 4,

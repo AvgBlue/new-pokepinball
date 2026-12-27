@@ -110,12 +110,10 @@ static bool RedHides(const NxTableActor *actor)
     }
 }
 
-/* From Ruby's to this table's: both savers are Pikachu (the renderer stands
- * them in their niches), their bolt, and the spinner's place. */
+/* From Ruby's to this table's: the savers' bolt (the renderer stands them in
+ * their niches) and the spinner's place. */
 static void RedMoves(NxTableActor *actor, bool blue)
 {
-    if (actor->rubyMon == NX_MON_PICHU)
-        actor->rubyMon = NX_MON_PIKACHU;
     if (actor->kind == NX_FX_KICK)
         actor->x += actor->x < 120 ? -4 : 3;
     if (actor->rubyMon == NX_MON_SPINNER)

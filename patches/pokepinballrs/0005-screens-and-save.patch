@@ -3,10 +3,10 @@ Written by switch_port/scripts/upstream_patches.py; applied by switch_port/scrip
 
 diff --git a/include/gb_table.h b/include/gb_table.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..018c5f6226b1467e3679ab1e1c5d00f95335ed5e
+index 0000000000000000000000000000000000000000..d6b42c41af26ddead75757b563b1343f1e75e3bf
 --- /dev/null
 +++ b/include/gb_table.h
-@@ -0,0 +1,299 @@
+@@ -0,0 +1,295 @@
 +#ifndef GUARD_GB_TABLE_H
 +#define GUARD_GB_TABLE_H
 +
@@ -203,9 +203,6 @@ index 0000000000000000000000000000000000000000..018c5f6226b1467e3679ab1e1c5d00f9
 +void GbRed_EvoItemPlace(int slot, s16 *x, s16 *y);
 +bool8 GbRed_TakesEvoItem(int slot); // the ball is where it takes it
 +
-+// The second kickback is Pichu's; on the Game Boy's table, another Pikachu's.
-+#define PICHU_OR_PIKACHU(pichu, pikachu) (gGbTable ? (pikachu) : (pichu))
-+
 +// What its 3D table shows of it (nx_red_table_bridge.h).
 +
 +// The outlanes' middle, where Pikachu throws the ball from (side: 0 or 1).
@@ -282,7 +279,6 @@ index 0000000000000000000000000000000000000000..018c5f6226b1467e3679ab1e1c5d00f9
 +#define KEEPS_SLOT FALSE
 +#define MOST_BALLS 9
 +#define BONUS_CHANCE_STAGE (gCurrentPinballGame->numCompletedBonusStages % BONUS_STAGE_LOOP_COUNT)
-+#define PICHU_OR_PIKACHU(pichu, pikachu) (pichu)
 +#define OUTLANE_CENTER_X(side) gOutlaneCenterXPositions[side]
 +#define CENTER_HOLE_Y 279
 +
@@ -882,7 +878,7 @@ index 758306ef90c1d0e3821e1afac2f36a22d0071441..38bea830ebd5037bd278f2a4f2c152be
  
  void ResetSaveFile(void)
 diff --git a/src/save_and_restore_game.c b/src/save_and_restore_game.c
-index 93f5b8d7d5677d03a4f391374973eb852a35fe5c..5833941b70a789dc53ad6b630bc363fc504c3af5 100644
+index 93f5b8d7d5677d03a4f391374973eb852a35fe5c..968667e9ff97b540c00135d3f1039d034e94c652 100644
 --- a/src/save_and_restore_game.c
 +++ b/src/save_and_restore_game.c
 @@ -1,6 +1,7 @@
@@ -978,15 +974,6 @@ index 93f5b8d7d5677d03a4f391374973eb852a35fe5c..5833941b70a789dc53ad6b630bc363fc
      }
  }
  
-@@ -368,7 +406,7 @@ void RestoreFieldSpecificGraphics(void)
-         if (gCurrentPinballGame->outLanePikaPosition == PIKA_BOTH_SIDES
-             && gCurrentPinballGame->outLaneSide == OUTLANE_RIGHT)
-         {
--            DmaCopy16(3, gPichuKickbackFx_Gfx, OBJ_VRAM_ADDR_FX_BASE, SIZE_OF_VRAM_PIKA_SAVER_KICKBACK_TILES);
-+            DmaCopy16(3, PICHU_OR_PIKACHU(gPichuKickbackFx_Gfx, gPikachuKickbackFx_Gfx), OBJ_VRAM_ADDR_FX_BASE, SIZE_OF_VRAM_PIKA_SAVER_KICKBACK_TILES);
-         }
-         else
-         {
 @@ -411,13 +449,13 @@ void RestoreFieldSpecificGraphics(void)
      case FX_MON_SELECTION_NAME:
          for (i = 0; i < 10; i++)

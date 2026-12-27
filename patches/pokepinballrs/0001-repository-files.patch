@@ -31,10 +31,10 @@ index c200040f66b8b5fa4d3774acade71d9240a3f3b5..b1b429325ed6c8d151d6f05961f47777
 diff --git a/.gitignore b/.gitignore
 old mode 100755
 new mode 100644
-index 1b7f5648e9a1a935521c50f154e7b16673ceb7aa..548ba83d9b9817c299b750f28d948e664edfcef7
+index 1b7f5648e9a1a935521c50f154e7b16673ceb7aa..bff0c318b46100d4f3e669b409bf6de285f9d507
 --- a/.gitignore
 +++ b/.gitignore
-@@ -1,47 +1,34 @@
+@@ -1,47 +1,36 @@
 -*.exe
 -*.o
 -!expected_objs/*.o
@@ -104,5 +104,7 @@ index 1b7f5648e9a1a935521c50f154e7b16673ceb7aa..548ba83d9b9817c299b750f28d948e66
 +android_port/.gradle/
 +android_port/local.properties
 +ios_port/build/
++macos_port/deps/
++macos_port/build/
 +*.apk
  __pycache__/

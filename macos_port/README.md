@@ -136,7 +136,5 @@ Full screen: the option in the game, the window's green button or Ctrl+Cmd+F.
 
 - Apple Silicon only, not Intel Macs.
 - OpenGL 4.1, the newest that Apple has (and deprecated by Apple).
-- No online ranking: its module (`switch_port/online/`) is only in the official packages. `build.sh`
-  takes `ONLINE` from the environment as `android_port/scripts/build.sh` does, for a tree that has
-  it (not tried); neither `release.sh` nor the workflow makes an official package for macOS.
+- No official package yet: neither `release.sh` nor the workflow makes one for macOS.
 - It does not update itself nor look for new versions: build or get the new disk image.

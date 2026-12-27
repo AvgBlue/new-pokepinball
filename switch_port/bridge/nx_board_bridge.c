@@ -1334,7 +1334,7 @@ static void FillActors(void)
             const u8 *tiles = VRAM_ + (OBJ_VRAM_ADDR_PIKA_MON_AT_LEFT_SIDE_TILES - VRAM)
                               + side * SIZE_OF_VRAM_PIKA_MON_TILES;
             bool8 pair = gCurrentPinballGame->outLanePikaPosition == PIKA_BOTH_SIDES;
-            if (side && pair && gGbTable == GB_TABLE_NONE)
+            if (side && pair)
             {
                 actor->rubyMon = NX_MON_PICHU;
                 actor->tilePose[0] = RubyTilePose(tiles, gPichuSaverTilesGfx, SIZE_OF_VRAM_PIKA_MON_TILES, 6);

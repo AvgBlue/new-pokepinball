@@ -90,8 +90,9 @@ static struct
         bool cards;     /* the shop or the evolution choice is on it, not over the picture */
         bool drawing;   /* what is drawn now goes on it (TopY, Dim) */
         float unit;     /* its picture's pixels a design unit, as last drawn */
+        float w, h;     /* its design space, as last drawn (PANEL_H) */
+        bool large;     /* fewer cards, larger: the whole picture is upright */
         NxGfxTexture *tex; /* its picture */
-        bool upright;   /* the whole picture is (its own is always wide) */
         int button[3], floats; /* its buttons over the picture, for a finger */
         const char *word[3];
         float floatAlpha;
@@ -249,11 +250,48 @@ static void Wrapped(const char *s, float x, float y, float width, float size, in
     }
 }
 
+/* How many lines, and whether one ends between a number and its seconds (30 s). */
+static int WrappedLines(const char *s, float width, float size, int font, bool *split)
+{
+    char line[384];
+    int n = 0;
+
+    for (*split = false; *s; n++)
+    {
+        size_t length;
+
+        s = FeUi_BreakLine(s, width, size, font, line, sizeof(line));
+        length = strlen(line);
+        while (length > 0 && line[length - 1] == ' ')
+            length--;
+        if (length > 0 && line[length - 1] >= '0' && line[length - 1] <= '9' && s[0] == 's' && strchr(" ,.", s[1]) != NULL)
+            *split = true;
+    }
+    return n;
+}
+
+/* The same from the size asked for down, for its last line to end over bottom;
+ * and its lines much alike, without a word alone in the last. */
+static void WrappedOver(const char *s, float x, float y, float width, float size, float bottom, int font, FeCol c,
+                        float alpha)
+{
+    float best = width;
+    bool split;
+    int n;
+
+    while (n = WrappedLines(s, width, size, font, &split), size > 24 && y + ((n - 1) * 1.32f + .5f) * size > bottom)
+        size -= 2;
+    for (float w = width; w > width * .5f && WrappedLines(s, w, size, font, &split) == n; w -= 20)
+        if (!split)
+            best = w;
+    Wrapped(s, x, y, best, size, font, c, alpha);
+}
+
 /* The row under the game's HUD (its corners stay over these screens). */
 static float TopY(void)
 {
     if (S.panel.drawing)
-        return 92;
+        return S.panel.large ? 60 : 92;
     return gFeUi.land ? 178 : 250;
 }
 
@@ -802,12 +840,35 @@ static void PanelButtons(const int *buttons, const char *const *words, int count
             S.panel.button[S.panel.floats] = buttons[i], S.panel.word[S.panel.floats++] = words[i];
 }
 
+/* An item's name, in two lines before its letters get small. */
+static void CardName(const char *name, FeMat m, float y, float width, float most, float alpha)
+{
+    char line[2][96];
+    float size = FeUi_FitSize(name, width, most, FE_FONT_BLACK);
+
+    for (float two = most; size < most * .85f && two > size * 1.1f; two -= 2)
+    {
+        const char *rest = FeUi_BreakLine(name, width, two, FE_FONT_BLACK, line[0], sizeof(line[0]));
+
+        rest = FeUi_BreakLine(rest, width, two, FE_FONT_BLACK, line[1], sizeof(line[1]));
+        if (*rest != 0 || line[1][0] == 0 || FeUi_TextWidth(line[0], two, FE_FONT_BLACK) > width
+            || FeUi_TextWidth(line[1], two, FE_FONT_BLACK) > width)
+            continue;
+        for (int i = 0; i < 2; i++)
+            FeUi_Text(line[i], m, 0, y + (i - .5f) * two * 1.15f, two, FE_FONT_BLACK, FE_NAVY, .5f, alpha);
+        return;
+    }
+    FeUi_Text(name, m, 0, y, size, FE_FONT_BLACK, FE_NAVY, .5f, alpha);
+}
+
 /* ---------- the shop ---------- */
 
 static void Shop(float t, const FeBoardState *st)
 {
     float W = gFeUi.w, H = gFeUi.h, land = gFeUi.land;
-    float cx = W / 2, cy = land ? H * (S.panel.drawing && FeUi_ByTouch() && !S.panel.upright ? .5f : .53f) : H * .44f, gap = land ? 430 : 400, cw = 340, ch = 470;
+    float cx = W / 2, gap = land ? 430 : 400, cw = 340, ch = 470;
+    bool large = S.panel.drawing && S.panel.large;
+    float cy = large ? 392 : land ? H * (S.panel.drawing && FeUi_ByTouch() ? .5f : .53f) : H * .44f;
     float close = S.closeT > 0 ? FeUi_InOut(FeUi_Clamp01((S.clock - S.closeT) / .45f)) : 0;
     float appear = FeUi_Clamp01(t / .3f) * (1 - close);
     int n = st->shop.count, order[FE_SHOP_ITEMS], sel = st->shop.cursor;
@@ -876,8 +937,7 @@ static void Shop(float t, const FeBoardState *st)
         FeUi_Box(m, cw, ch, 40, FE_WHITE, FE_HEX(0xe8eef8, 1), chosen ? FE_YELLOW : FE_HEX(0xc9d5ea, 1), chosen ? 8 : 4, a);
         ItemPicture(item, st, FeUi_Mul(m, FeUi_T(0, -ch * .5f + 26 + (cw - 48) / 3)), cw - 48, chosen, a);
         ItemName(item, buf, sizeof(buf));
-        FeUi_Text(buf, m, 0, ch * .13f, FeUi_TextWidth(buf, 38, FE_FONT_BLACK) > cw - 40 ? 38 * (cw - 40) / FeUi_TextWidth(buf, 38, FE_FONT_BLACK) : 38,
-                  FE_FONT_BLACK, FE_NAVY, .5f, a);
+        CardName(buf, m, ch * .13f, cw - 40, large ? 46 : 38, a);
         {
             /* The price: a dark pill, red when it cannot be paid. */
             FeMat p = FeUi_Mul(m, FeUi_T(0, ch * .36f));
@@ -936,7 +996,7 @@ static void Shop(float t, const FeBoardState *st)
     {
         /* What the chosen item does. */
         int item = st->shop.item[sel], price = st->shop.price[sel];
-        float y = cy + ch * .55f + 70, swap = Still() ? 1 : FeUi_Clamp01((S.clock - S.swapT) / .25f);
+        float y = cy + ch * .55f + (large ? 42 : 70), swap = Still() ? 1 : FeUi_Clamp01((S.clock - S.swapT) / .25f);
         char text[512];
 
         ItemText(item, st->field, st->shop.ballLevel, text, sizeof(text));
@@ -947,9 +1007,14 @@ static void Shop(float t, const FeBoardState *st)
                 text[len++] = '\n';
             FeTextf(TX_SHOP_NEED_COINS, text + len, (int)(sizeof(text) - len), price - st->shop.coins);
         }
+        float alpha = appear * FeUi_Tw(t, .45f, .3f) * swap * (1 - (S.boughtT > 0));
         /* (Larger on the backglass, which is only a part of the picture.) */
-        Wrapped(text, cx, y + (1 - swap) * 14, S.panel.drawing ? 1500 : land ? 1100 : W - 120, S.panel.drawing ? 42 : 32,
-                FE_FONT_BOLD, FE_WHITE, appear * FeUi_Tw(t, .45f, .3f) * swap * (1 - (S.boughtT > 0)));
+        if (large)
+            WrappedOver(text, cx, y + (1 - swap) * 14, W - 100, 42, H - (FeUi_ByTouch() ? 12 : 110), FE_FONT_BOLD, FE_WHITE,
+                        alpha);
+        else
+            Wrapped(text, cx, y + (1 - swap) * 14, S.panel.drawing ? 1500 : land ? 1100 : W - 120,
+                    S.panel.drawing ? 42 : 32, FE_FONT_BOLD, FE_WHITE, alpha);
     }
     if (!st->shop.bought && !st->shop.closing)
     {
@@ -966,7 +1031,7 @@ static void Shop(float t, const FeBoardState *st)
 static void Evo(float t, const FeBoardState *st)
 {
     float W = gFeUi.w, H = gFeUi.h, land = gFeUi.land;
-    float cx = W / 2, cy = land ? H * .54f : H * .44f, gap = land ? 430 : 400, cw = 360, ch = 470;
+    float cx = W / 2, cy = S.panel.drawing && S.panel.large ? 382 : land ? H * .54f : H * .44f, gap = land ? 430 : 400, cw = 360, ch = 470;
     float close = S.closeT > 0 ? FeUi_Clamp01((S.clock - S.closeT) / .5f) : 0;
     float appear = FeUi_Clamp01(t / .3f);
     int n = st->evo.count, order[FE_EVO_MAX], sel = st->evo.cursor;
@@ -1033,17 +1098,17 @@ static void Evo(float t, const FeBoardState *st)
             /* What it becomes: its name once the Pokédex has seen it (looking
              * at a later stage: what it comes from). */
             const char *name = to < 0 ? "-" : st->evo.flag[i] ? FeDex_Name(to) : "???";
-            float nudge = Still() ? 0 : sinf(S.clock * 5) * 4;
+            float nudge = Still() ? 0 : sinf(S.clock * 5) * 4, small = S.panel.drawing && S.panel.large ? 36 : 28;
             FeMat em = FeUi_Mul(m, FeUi_T(0, ch * .32f));
 
             if (shown != species)
             {
                 FeTextf(TX_EVOLUTION_FROM, buf, sizeof(buf), FeDex_Name(species));
-                FeUi_TextFit(buf, em, 0, 0, 28, FE_FONT_BOLD, FE_HEX(0x6a7593, 1), .5f, a, cw - 40);
+                FeUi_TextFit(buf, em, 0, 0, small, FE_FONT_BOLD, FE_HEX(0x6a7593, 1), .5f, a, cw - 40);
             }
             else
             {
-                float size = FeUi_FitSize(name, cw - 100, 28, FE_FONT_BOLD);
+                float size = FeUi_FitSize(name, cw - 100, small, FE_FONT_BOLD);
                 float ax = -FeUi_TextWidth(name, size, FE_FONT_BOLD) / 2 - 30 + nudge;
                 FeUi_Line(ax - 14, 0, ax + 8, 0, 6, FE_HEX(0x1f9d55, 1));
                 FeUi_Line(ax, -9, ax + 10, 0, 6, FE_HEX(0x1f9d55, 1));
@@ -2849,9 +2914,21 @@ static bool IsCards(int screen)
     return screen == FE_BOARD_SHOP || screen == FE_BOARD_EVO;
 }
 
-/* The design space of the backglass: 1080 high, its 106 x 64 LEDs' shape. */
+/* The design space of the backglass: 1080 high, its 106 x 64 LEDs' shape. In an
+ * upright picture it is no wider than the phone, and what is on it would be
+ * half as large: a smaller space then, that three cards fill (the game's own
+ * buttons, without a finger, take a row more). */
 #define PANEL_H 1080.0f
-#define PANEL_W (PANEL_H * 106 / 64)
+#define PANEL_ASPECT (106 / 64.0f)
+
+static float PanelHeight(void)
+{
+    if (!S.panel.large)
+        return PANEL_H;
+    if (S.screen == FE_BOARD_SHOP)
+        return FeUi_ByTouch() ? 820 : 950;
+    return FeUi_ByTouch() ? 690 : 780;
+}
 /* When the screen comes on for the cards, and when they come in, in seconds
  * (NxTable_FocusBackglass: the camera is on its way until about 1.1). */
 #define PANEL_ON .55f
@@ -2865,6 +2942,7 @@ static void DrawPanel(float t)
     const int width = 1590, height = 960; /* (the backglass's shape) */
     float unit = S.unit;
     NxGfxTexture *tex;
+    float w, h;
 
     if (!S.panel.cards)
     {
@@ -2879,25 +2957,27 @@ static void DrawPanel(float t)
         return;
     S.panel.drawing = true;
     S.panel.floats = 0;
-    S.unit = S.panel.unit = height / PANEL_H; /* (the size the cards' models are drawn at) */
+    S.panel.h = PanelHeight(), S.panel.w = S.panel.h * PANEL_ASPECT;
+    S.unit = S.panel.unit = height / S.panel.h; /* (the size the cards' models are drawn at) */
+    w = S.panel.w, h = S.panel.h;
     NxGfx_SetTarget(tex, NULL);
     NxGfx_ClearColour(0, 0, 0, 0);
-    FeDraw_BeginOver(tex, width, height, PANEL_W, PANEL_H);
-    FeUi_BeginFrame(PANEL_W, PANEL_H, S.panel.unit, S.clock, S.last.field);
+    FeDraw_BeginOver(tex, width, height, w, h);
+    FeUi_BeginFrame(w, h, S.panel.unit, S.clock, S.last.field);
     bool evo = S.screen == FE_BOARD_EVO;
     FeCol top = evo ? FE_HEX(0x176049, 1) : FE_HEX(0x24407f, 1), bottom = evo ? FE_HEX(0x071f24, 1) : FE_HEX(0x0a1330, 1);
     /* The screen comes on as the camera nears it: a line of light that
      * opens; then the cards come in. */
     float line = Still() ? 1 : FeUi_OutCubic(FeUi_Tw(t, PANEL_ON, .18f)), open = Still() ? 1 : FeUi_InOut(FeUi_Tw(t, PANEL_ON + .14f, .34f));
-    float half = fmaxf(5, PANEL_H / 2 * open), wide = PANEL_W / 2 * line, y = PANEL_H / 2;
+    float half = fmaxf(5, h / 2 * open), wide = w / 2 * line, y = h / 2;
 
     if (line > 0)
     {
-        FeDraw_Clip(open < 1, PANEL_W / 2 - wide, y - half, PANEL_W / 2 + wide, y + half);
+        FeDraw_Clip(open < 1, w / 2 - wide, y - half, w / 2 + wide, y + half);
         Scenery(Places(-1, S.last.field), top, .3f, 1);
-        FeUi_Quad4(0, 0, PANEL_W, 0, PANEL_W, PANEL_H, 0, PANEL_H, FeUi_A(top, .45f), FeUi_A(top, .45f), FeUi_A(bottom, .93f),
+        FeUi_Quad4(0, 0, w, 0, w, h, 0, h, FeUi_A(top, .45f), FeUi_A(top, .45f), FeUi_A(bottom, .93f),
                    FeUi_A(bottom, .93f));
-        FeUi_Rect(0, 0, PANEL_W, PANEL_H, FE_HEX(0xdff2ff, 1 - open));
+        FeUi_Rect(0, 0, w, h, FE_HEX(0xdff2ff, 1 - open));
         FeUi_Flush(FE_ID, 1);
         FeDraw_Clip(false, 0, 0, 0, 0);
     }
@@ -2973,7 +3053,7 @@ void FeBoard_Draw(NxGfxTexture *out, int width, int height, const FeBoardState *
                            && (S.closeT == 0 || S.clock - S.closeT < (S.screen == FE_BOARD_EVO ? .9f : .2f)));
     if (S.panel.cards)
         FeCardModel_Prepare();
-    S.panel.upright = height > width;
+    S.panel.large = height > width;
     DrawPanel(t);
     if (S.panel.cards && !S.pause.on && S.clock - S.pause.outT > .25f)
     {
@@ -2982,8 +3062,9 @@ void FeBoard_Draw(NxGfxTexture *out, int width, int height, const FeBoardState *
         {
             FeDraw_BeginOver(out, width, height, width / unit, height / unit);
             FeUi_BeginFrame(width / unit, height / unit, unit, S.clock, S.last.field);
-            FeUi_TapButtonsAt(S.panel.button, S.panel.word, S.panel.floats, S.panel.floatAlpha, gFeUi.land ? 1.5f : 2.3f,
-                              gFeUi.land ? gFeUi.h - 92 : gFeUi.h * .79f, false);
+            /* (Upright, under the score's row, which the camera leaves about 480 below the middle.) */
+            FeUi_TapButtonsAt(S.panel.button, S.panel.word, S.panel.floats, S.panel.floatAlpha, 1.5f,
+                              gFeUi.land ? gFeUi.h - 92 : fminf(fmaxf(gFeUi.h * .79f, gFeUi.h / 2 + 560), gFeUi.h - 92), false);
         }
         return;
     }
@@ -3100,7 +3181,7 @@ int FeBoard_Touch(int phase, float x, float y, uint16_t *keys, int max)
         /* The finger is on the backglass, at that place of its picture. */
         if (!NxTable_BackglassAt(x, y, &u, &v))
             return 0;
-        dx = u * PANEL_W, dy = v * PANEL_H;
+        dx = u * S.panel.w, dy = v * S.panel.h;
         if (S.panel.floats == 0)
             hitX = dx * S.panel.unit, hitY = dy * S.panel.unit;
         gap = 430;

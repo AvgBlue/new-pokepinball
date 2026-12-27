@@ -1459,7 +1459,7 @@ index 0cb57fb04b02fa5d3176bc450f221e53550e9d03..c4df1020384a57fed164cfc3f8b215e3
  
          for (i = 0; i < 4; i++)
 diff --git a/src/main_board_center_capture_hole.c b/src/main_board_center_capture_hole.c
-index 6e8a276a39bafab7a8d1f0988ffb9dfd7bb0bc47..2b86e877137da1dad9d90c9c8ced1dfcdb2d2f7f 100644
+index 6e8a276a39bafab7a8d1f0988ffb9dfd7bb0bc47..de06138dfce70348ff5427ea077ba12e55e6a5f3 100644
 --- a/src/main_board_center_capture_hole.c
 +++ b/src/main_board_center_capture_hole.c
 @@ -1,6 +1,7 @@
@@ -1505,15 +1505,6 @@ index 6e8a276a39bafab7a8d1f0988ffb9dfd7bb0bc47..2b86e877137da1dad9d90c9c8ced1dfc
          gCurrentPinballGame->rouletteSlotMaxIndex++;
  
      gCurrentPinballGame->rouletteSlotCursor = 1;
-@@ -276,7 +287,7 @@ void GivePrize(void)
-                 gCurrentPinballGame->fullChargeSlideAnimTimer = 0;
-                 gCurrentPinballGame->chargeIndicatorYOffset = 120;
-                 gCurrentPinballGame->fullChargeIndicatorBlinkTimer = 60;
--                DmaCopy16(3, gPichuSaverTilesGfx, OBJ_VRAM_ADDR_PIKA_MON_AT_RIGHT_SIDE_TILES, SIZE_OF_VRAM_PIKA_MON_TILES);
-+                DmaCopy16(3, PICHU_OR_PIKACHU(gPichuSaverTilesGfx, gPikachuSaverTilesGfx[0]), OBJ_VRAM_ADDR_PIKA_MON_AT_RIGHT_SIDE_TILES, SIZE_OF_VRAM_PIKA_MON_TILES);
-                 gCurrentPinballGame->outLanePikaPosition = PIKA_BOTH_SIDES;
-                 gMain.fieldSpriteGroups[FIELD_SG_HATCH_MON_ENTITY]->active = FALSE;
-                 gCurrentPinballGame->pichuEntranceTimer = 1;
 @@ -352,6 +363,9 @@ void GivePrize(void)
      case PRIZE_START_CATCH_MODE:
          if (gCurrentPinballGame->outcomeFrameCounter == 150)
@@ -1855,7 +1846,7 @@ index 761eaad00692fc52930271acd39e25f699a586df..a1217b112053a516157be0d3551079ae
          else
          {
 diff --git a/src/main_board_pichu_entity.c b/src/main_board_pichu_entity.c
-index b7d9985119dfde5f97308c72e64ba9a446ebf6c4..7ac4ebb9508ab7fe73ee6b898326ddb447613a55 100644
+index b7d9985119dfde5f97308c72e64ba9a446ebf6c4..94f4d09aa5c2933a45cd5c6404327553594bd216 100644
 --- a/src/main_board_pichu_entity.c
 +++ b/src/main_board_pichu_entity.c
 @@ -1,6 +1,7 @@
@@ -1866,51 +1857,6 @@ index b7d9985119dfde5f97308c72e64ba9a446ebf6c4..7ac4ebb9508ab7fe73ee6b898326ddb4
  #include "constants/bg_music.h"
  #include "constants/board/main_board.h"
  
-@@ -43,7 +44,7 @@ void UpdateKickbackLogic(void)
-     {
-         gCurrentPinballGame->pikaSaverTileIndex[0] = gPikaSaverAnimFrameTable[(gMain.fieldFrameCount % 160) / 5];
-         if (gCurrentPinballGame->outLanePikaPosition == PIKA_BOTH_SIDES)
--            gCurrentPinballGame->pikaSaverTileIndex[1] = gCurrentPinballGame->pikaSaverTileIndex[0] + 6;
-+            gCurrentPinballGame->pikaSaverTileIndex[1] = gCurrentPinballGame->pikaSaverTileIndex[0] + PICHU_OR_PIKACHU(6, 0);
-         else
-             gCurrentPinballGame->pikaSaverTileIndex[1] = gCurrentPinballGame->pikaSaverTileIndex[0];
-     }
-@@ -51,7 +52,7 @@ void UpdateKickbackLogic(void)
-     {
-         gCurrentPinballGame->pikaSaverTileIndex[0] = (gMain.fieldFrameCount % 50) / 25;
-         if (gCurrentPinballGame->outLanePikaPosition == PIKA_BOTH_SIDES)
--            gCurrentPinballGame->pikaSaverTileIndex[1] = gCurrentPinballGame->pikaSaverTileIndex[0] + 9;
-+            gCurrentPinballGame->pikaSaverTileIndex[1] = gCurrentPinballGame->pikaSaverTileIndex[0] + PICHU_OR_PIKACHU(9, 0);
-         else
-             gCurrentPinballGame->pikaSaverTileIndex[1] = gCurrentPinballGame->pikaSaverTileIndex[0];
-     }
-@@ -112,7 +113,7 @@ void UpdateKickbackLogic(void)
-             outlaneChuteIx = gCurrentPinballGame->outLaneSide - 1;
- 
-             if (gCurrentPinballGame->outLanePikaPosition == PIKA_BOTH_SIDES)
--                gCurrentPinballGame->pikaSaverTileIndex[outlaneChuteIx] = (outlaneChuteIx) * 7 + 2;
-+                gCurrentPinballGame->pikaSaverTileIndex[outlaneChuteIx] = (outlaneChuteIx) * PICHU_OR_PIKACHU(7, 0) + 2;
-             else
-                 gCurrentPinballGame->pikaSaverTileIndex[outlaneChuteIx] = 2;
- 
-@@ -120,7 +121,7 @@ void UpdateKickbackLogic(void)
-         }
- 
-         if (gCurrentPinballGame->outLanePikaPosition == PIKA_BOTH_SIDES)
--            gCurrentPinballGame->pikaSaverTileIndex[gCurrentPinballGame->outLaneSide - 1] = (gCurrentPinballGame->outLaneSide - 1) * 7 + 2;
-+            gCurrentPinballGame->pikaSaverTileIndex[gCurrentPinballGame->outLaneSide - 1] = (gCurrentPinballGame->outLaneSide - 1) * PICHU_OR_PIKACHU(7, 0) + 2;
-         else
-             gCurrentPinballGame->pikaSaverTileIndex[gCurrentPinballGame->outLaneSide - 1] = 2;
- 
-@@ -153,7 +154,7 @@ void UpdateKickbackLogic(void)
-                         if (gCurrentPinballGame->outLaneSide == 1)
-                             MPlayStart(&gMPlayInfo_SE1, &se_pikachu_kickback);
-                         else
--                            MPlayStart(&gMPlayInfo_SE1, &se_pichu_kickback);
-+                            MPlayStart(&gMPlayInfo_SE1, PICHU_OR_PIKACHU(&se_pichu_kickback, &se_pikachu_kickback));
-                         m4aMPlayVolumeControl(&gMPlayInfo_BGM, 0xFFFF, 0x40);
-                     }
-                     else
 @@ -169,7 +170,7 @@ void UpdateKickbackLogic(void)
              // used for the horizontal 'floaty' movement when electric builds pre-launch.
              gCurrentPinballGame->ball->positionQ1.x =
@@ -1929,52 +1875,7 @@ index b7d9985119dfde5f97308c72e64ba9a446ebf6c4..7ac4ebb9508ab7fe73ee6b898326ddb4
              gCurrentPinballGame->ball->positionQ1.y = 702;
              gCurrentPinballGame->ball->positionQ8.x = gCurrentPinballGame->ball->positionQ1.x * 128;
              gCurrentPinballGame->ball->positionQ8.y = gCurrentPinballGame->ball->positionQ1.y * 128;
-@@ -209,7 +210,7 @@ void UpdateKickbackLogic(void)
-         if (gCurrentPinballGame->kickbackLaunchTimer >= 100)
-         {
-             if (gCurrentPinballGame->outLanePikaPosition == PIKA_BOTH_SIDES)
--                gCurrentPinballGame->pikaSaverTileIndex[gCurrentPinballGame->outLaneSide - 1] = (gCurrentPinballGame->outLaneSide - 1) * 7 + 2;
-+                gCurrentPinballGame->pikaSaverTileIndex[gCurrentPinballGame->outLaneSide - 1] = (gCurrentPinballGame->outLaneSide - 1) * PICHU_OR_PIKACHU(7, 0) + 2;
-             else
-                 gCurrentPinballGame->pikaSaverTileIndex[gCurrentPinballGame->outLaneSide - 1] = 2;
- 
-@@ -220,7 +221,7 @@ void UpdateKickbackLogic(void)
-                 if (gCurrentPinballGame->outLanePikaPosition == PIKA_BOTH_SIDES
-                     && gCurrentPinballGame->outLaneSide == OUTLANE_RIGHT)
-                 {
--                    DmaCopy16(3, gPichuKickbackFx_Gfx, OBJ_VRAM_ADDR_FX_BASE, SIZE_OF_VRAM_PIKA_SAVER_KICKBACK_TILES);
-+                    DmaCopy16(3, PICHU_OR_PIKACHU(gPichuKickbackFx_Gfx, gPikachuKickbackFx_Gfx), OBJ_VRAM_ADDR_FX_BASE, SIZE_OF_VRAM_PIKA_SAVER_KICKBACK_TILES);
-                 }
-                 else
-                 {
-@@ -252,7 +253,7 @@ void UpdateKickbackLogic(void)
- 
-                     outlaneChuteIx = gCurrentPinballGame->outLaneSide - 1;
-                     if (gCurrentPinballGame->outLanePikaPosition == PIKA_BOTH_SIDES)
--                        gCurrentPinballGame->pikaSaverTileIndex[outlaneChuteIx] = outlaneChuteIx * 9;
-+                        gCurrentPinballGame->pikaSaverTileIndex[outlaneChuteIx] = outlaneChuteIx * PICHU_OR_PIKACHU(9, 0);
-                     else
-                         gCurrentPinballGame->pikaSaverTileIndex[outlaneChuteIx] = 0;
- 
-@@ -345,6 +346,17 @@ void PichuArrivalSequence(void)
-     if (gCurrentPinballGame->pichuEntranceTimer == 0)
-         return;
- 
-+#ifdef PORTABLE
-+    if (gGbTable) // the other Pikachu is there at once, and so it leaves
-+    {
-+        DmaCopy16(3, gPikachuSaverTilesGfx, OBJ_VRAM_ADDR_PIKA_MON_AT_RIGHT_SIDE_TILES, SIZE_OF_VRAM_PIKA_MON_TILES);
-+        if (gCurrentPinballGame->pichuWalkMode == 1)
-+            gCurrentPinballGame->outLanePikaPosition = PIKA_BOTH_SIDES;
-+        gCurrentPinballGame->pichuEntranceTimer = 0;
-+        return;
-+    }
-+#endif
-+
-     if (gCurrentPinballGame->pichuEntranceTimer == 800)
-     {
-         group->active = TRUE;
-@@ -387,9 +399,9 @@ void PichuArrivalSequence(void)
+@@ -387,9 +388,9 @@ void PichuArrivalSequence(void)
          {
              group->baseX = gCurrentPinballGame->walkMonXPos / 10 - gCurrentPinballGame->cameraXOffset;
              group->baseY = gCurrentPinballGame->walkMonYPos / 10 - gCurrentPinballGame->cameraYOffset;
