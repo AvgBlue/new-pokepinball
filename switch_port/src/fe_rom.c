@@ -624,7 +624,7 @@ static void DrawAsk(void)
         y = FeStep_Answers(&c, FeText(TX_ROM_CHOOSE), FeText(Offered() ? TX_GAMEBOY_SKIP : TX_HINT_BACK));
         if (Offered())
             return;
-        FeUi_Lines(once, c.cx, y - (gFeUi.land ? 20 : 74), c.cw - 100, 26, FE_STEP_PALE, gFeUi.land ? 1 : 2, 1);
+        FeUi_Lines(once, c.cx, y - (gFeUi.land ? 40 : 74), c.cw - 100, 26, FE_STEP_PALE, gFeUi.land ? 1 : 2, 1);
         if (drop)
             FeStep_Line(FeText(TX_ROM_DROP), c.cx, c.bottom + 34, 26, FE_FONT_BOLD, FE_STEP_PALE, c.cw - 80);
         return;
@@ -685,7 +685,7 @@ static void Name(const char *name, float x, float y, float size, int font, FeCol
 
 static void DrawList(void)
 {
-    FeStepCard c = Card(760, 1180, FeUi_ByTouch() ? 32 + FeUi_AnswersH(2) + 32 : 0);
+    FeStepCard c = Card(FeUi_ByTouch() ? 720 : 760, 1180, FeUi_ByTouch() ? 32 + FeUi_AnswersH(2) + 32 : 0);
     const float h = gFeUi.land ? 74 : 88, step = h + 8, w = c.cw - 100, left = c.cx - w / 2;
     float y = c.top + (gFeUi.land ? 62 : 84), first;
     int shown;
@@ -762,7 +762,7 @@ static void DrawList(void)
                                FeText(S.found || S.folder[0] == 0 ? TX_HINT_BACK : TX_ROM_ABOVE), FeText(TX_HINT_OPEN)};
 
         if (FeUi_ByTouch())
-            FeUi_AnswersFloat(S.count > 0 ? words[2] : NULL, words[1], (gFeUi.w - c.cw) / 2, gFeUi.h - 32 - gFeUi.foot, 1);
+            FeStep_Foot(S.count > 0 ? words[2] : NULL, words[1]);
         else if (S.count > 0)
             FeUi_Prompts(buttons, words, 3, 1);
         else

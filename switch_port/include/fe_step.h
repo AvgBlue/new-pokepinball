@@ -61,6 +61,8 @@ void FeStep_Other(const char *word, float cx, float cy, float room);
 /* For the finger, both at the card's foot (FeUi_Answers; either may be NULL);
  * returns where they begin. */
 float FeStep_Answers(const FeStepCard *c, const char *yes, const char *no);
+/* The same under the card, which must leave the room for them. */
+void FeStep_Foot(const char *yes, const char *no);
 /* Bytes as megabytes with a tenth, into out; returns it. */
 const char *FeStep_Megabytes(char out[24], uint64_t bytes);
 

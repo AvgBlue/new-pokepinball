@@ -843,7 +843,7 @@ static void PanelButtons(const int *buttons, const char *const *words, int count
     if (S.panel.drawing)
         S.panel.yes = yes, S.panel.no = no, S.panel.floatAlpha = alpha;
     else
-        FeUi_AnswersFloat(yes, no, (gFeUi.w - 1120) / 2, gFeUi.h - 32 - gFeUi.foot, alpha);
+        FeUi_AnswersFloat(yes, no, gFeUi.w / 2, gFeUi.h - 32 - gFeUi.foot, alpha);
 }
 
 /* An item's name, in two lines before its letters get small. */
@@ -874,7 +874,7 @@ static void Shop(float t, const FeBoardState *st)
     float W = gFeUi.w, H = gFeUi.h, land = gFeUi.land;
     float cx = W / 2, gap = land ? 430 : 400, cw = 340, ch = 470;
     bool large = S.panel.drawing && S.panel.large;
-    float cy = large ? 392 : land ? H * (S.panel.drawing && FeUi_ByTouch() ? .5f : .53f) : H * .44f;
+    float cy = large ? 392 : land ? H * (!FeUi_ByTouch() ? .53f : S.panel.drawing ? .5f : .48f) : H * .44f;
     float close = S.closeT > 0 ? FeUi_InOut(FeUi_Clamp01((S.clock - S.closeT) / .45f)) : 0;
     float appear = FeUi_Clamp01(t / .3f) * (1 - close);
     int n = st->shop.count, order[FE_SHOP_ITEMS], sel = st->shop.cursor;
@@ -1019,7 +1019,7 @@ static void Shop(float t, const FeBoardState *st)
             WrappedOver(text, cx, y + (1 - swap) * 14, W - 100, 42, H - (FeUi_ByTouch() ? 12 : 110), FE_FONT_BOLD, FE_WHITE,
                         alpha);
         else
-            Wrapped(text, cx, y + (1 - swap) * 14, S.panel.drawing ? 1500 : land ? 1100 : W - 120,
+            Wrapped(text, cx, y + (1 - swap) * 14, S.panel.drawing ? 1500 : land ? FeUi_ByTouch() ? fminf(1500, W - 120) : 1100 : W - 120,
                     S.panel.drawing ? 42 : 32, FE_FONT_BOLD, FE_WHITE, alpha);
     }
     if (!st->shop.bought && !st->shop.closing)
@@ -2140,8 +2140,8 @@ static const char *AreaName(int area)
     }
 }
 
-/* A question's two answers, side by side around x (for the finger, one above
- * the other: FeUi_Answers): A (chosen), B, and their taps; they come in from delay seconds. */
+/* A question's two answers, side by side around x (for the finger, as
+ * FeUi_Answers has them): A (chosen), B, and their taps; they come in from delay seconds. */
 static void AskButtons(float x, float y, const char *aWord, const char *bWord, float t, float delay, float a)
 {
     if (FeUi_ByTouch())
@@ -3109,7 +3109,7 @@ void FeBoard_Draw(NxGfxTexture *out, int width, int height, const FeBoardState *
             FeDraw_BeginOver(out, width, height, width / unit, height / unit);
             FeUi_BeginFrame(width / unit, height / unit, unit, S.clock, S.last.field);
             /* (Upright, under the score's row, which the camera leaves about 480 below the middle.) */
-            FeUi_AnswersFloat(S.panel.yes, S.panel.no, (gFeUi.w - 1440) / 2,
+            FeUi_AnswersFloat(S.panel.yes, S.panel.no, gFeUi.w / 2,
                               gFeUi.land ? gFeUi.h - 40 - gFeUi.foot
                                          : fminf(fmaxf(gFeUi.h * .79f, gFeUi.h / 2 + 560) - FeUi_AnswerH() / 2
                                                      + FeUi_AnswersH(2),

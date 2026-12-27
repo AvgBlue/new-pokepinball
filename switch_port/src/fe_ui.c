@@ -653,11 +653,11 @@ void FeUi_TapButtonsAt(const int *buttons, const char *const *words, int count, 
     }
 }
 
-#define ANSWERS_GAP (gFeUi.land ? 20.0f : 26.0f)
+#define ANSWERS_GAP (gFeUi.land ? 32.0f : 26.0f)
 
 float FeUi_AnswerW(void)
 {
-    return gFeUi.land ? 560 : 680;
+    return gFeUi.land ? 420 : 680;
 }
 
 float FeUi_AnswerH(void)
@@ -667,7 +667,7 @@ float FeUi_AnswerH(void)
 
 float FeUi_AnswersH(int count)
 {
-    return count * FeUi_AnswerH() + (count - 1) * ANSWERS_GAP;
+    return gFeUi.land ? FeUi_AnswerH() : count * FeUi_AnswerH() + (count - 1) * ANSWERS_GAP;
 }
 
 void FeUi_Answer(FeAnswer look, int button, const char *word, float cx, float cy, float w, float alpha)
@@ -686,29 +686,26 @@ void FeUi_Answer(FeAnswer look, int button, const char *word, float cx, float cy
                  FE_WHITE, 6, alpha);
     FeUi_TextFit(word, FE_ID, cx, cy, gFeUi.land ? 42 : 48, FE_FONT_BLACK, no ? FE_NAVY : FE_WHITE, .5f, alpha, w - 60);
     if (alpha > .5f)
-        FeUi_Hit(FE_HIT_BUTTON, button, cx, cy, w, h + ANSWERS_GAP);
+        FeUi_Hit(FE_HIT_BUTTON, button, cx, cy, w, h + 26);
 }
 
 void FeUi_Answers(const char *yes, const char *no, bool loses, float cx, float top, float w, float alpha)
 {
-    float y = top + FeUi_AnswerH() / 2;
+    const bool both = yes != NULL && no != NULL;
+    const float y = top + FeUi_AnswerH() / 2;
+    /* From the first to the second: beside it if wide, else under it. */
+    const float across = both && gFeUi.land ? w + ANSWERS_GAP : 0, down = both && !gFeUi.land ? FeUi_AnswerH() + ANSWERS_GAP : 0;
 
     if (yes != NULL)
-    {
-        FeUi_Answer(loses ? FE_ANSWER_LOSES : FE_ANSWER_YES, FE_BTN_A, yes, cx, y, w, alpha);
-        y += FeUi_AnswerH() + ANSWERS_GAP;
-    }
+        FeUi_Answer(loses ? FE_ANSWER_LOSES : FE_ANSWER_YES, FE_BTN_A, yes, cx + across / 2, y, w, alpha);
     if (no != NULL)
-        FeUi_Answer(FE_ANSWER_NO, FE_BTN_B, no, cx, y, w, alpha);
+        FeUi_Answer(FE_ANSWER_NO, FE_BTN_B, no, cx - across / 2, y + down, w, alpha);
 }
 
-void FeUi_AnswersFloat(const char *yes, const char *no, float side, float bottom, float alpha)
+void FeUi_AnswersFloat(const char *yes, const char *no, float cx, float bottom, float alpha)
 {
-    const float w = gFeUi.land ? FeUi_Clamp(side - 60, 240, 400) : FeUi_AnswerW();
-    const float cx = gFeUi.land ? gFeUi.w - 30 - w / 2 : gFeUi.w / 2;
-
-    /* (Alone, each stays where it is with the other.) */
-    FeUi_Answers(yes, no, false, cx, bottom - FeUi_AnswersH(yes != NULL ? 2 : 1), w, alpha);
+    /* (Alone, upright, each stays at its height.) */
+    FeUi_Answers(yes, no, false, cx, bottom - FeUi_AnswersH(yes != NULL ? 2 : 1), FeUi_AnswerW(), alpha);
 }
 
 void FeUi_Prompts(const int *buttons, const char *const *words, int count, float alpha)

@@ -977,7 +977,7 @@ static void DrawDelete(float k)
 
     if (k <= 0)
         return;
-    pw = fminf(sW * .8f, 900);
+    pw = fminf(sW * .8f, FeUi_ByTouch() && sW > sH ? 980 : 900);
     if (FeUi_ByTouch())
         ph = 150 + FeUi_AnswersH(2) + 46;
     AddHit(FE_HIT_NONE, 0, sW / 2, sH / 2, sW * 2, sH * 2); /* the question covers the menu */
@@ -989,19 +989,20 @@ static void DrawDelete(float k)
     Text(L_DELETE, FeText(TX_TITLE_DELETE_SAVE), sW / 2, sH / 2 - ph / 2 + (FeUi_ByTouch() ? 86 : 100) + (1 - k) * 60, 54, kWhite, Clamp01(k), pw - 90);
     if (FeUi_ByTouch())
     {
-        /* As FeUi_Answers: delete above, red, and cancel under it. */
+        /* As FeUi_Answers: delete, red, above cancel or at its right. */
+        const bool wide = sW > sH;
         const float bw = FeUi_AnswerW(), bh = FeUi_AnswerH(), step = FeUi_AnswersH(2) - bh;
 
         for (int i = 0; i < 2; i++)
         {
-            float x = sW / 2, y = sH / 2 - ph / 2 + 150 + bh / 2 + i * step + (1 - k) * 60;
+            float x = sW / 2 + (wide ? (i ? -1 : 1) * (bw / 2 + 16) : 0), y = sH / 2 - ph / 2 + 150 + bh / 2 + i * step + (1 - k) * 60;
 
             Box(MatT(x, y), bw, bh, bh / 2, i ? kWhite : HEX(0xf0485e, 1), i ? HEX(0xe9f0fb, 1) : HEX(0xbf1730, 1), kWhite,
                 i ? 0 : 6, Clamp01(k));
             Text(L_HINT, FeText(i ? TX_HINT_CANCEL : TX_HINT_DELETE), x, y, sW > sH ? 42 : 48, i ? kNavy : kWhite, Clamp01(k),
                  bw - 60);
             if (k > .5f)
-                AddHit(i ? FE_HIT_B : FE_HIT_A, 0, x, y, bw, step);
+                AddHit(i ? FE_HIT_B : FE_HIT_A, 0, x, y, bw, bh + 26);
         }
     }
     else

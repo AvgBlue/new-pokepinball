@@ -157,10 +157,18 @@ void FeStep_Other(const char *word, float cx, float cy, float room)
 
 float FeStep_Answers(const FeStepCard *c, const char *yes, const char *no)
 {
-    float top = c->bottom - (gFeUi.land ? 24 : 44) - FeUi_AnswersH(yes != NULL ? 2 : 1);
+    float top = c->bottom - (gFeUi.land ? 36 : 44) - FeUi_AnswersH(yes != NULL ? 2 : 1);
 
     FeUi_Answers(yes, no, false, c->cx, top, fminf(FeUi_AnswerW(), c->cw - 80), 1);
     return top;
+}
+
+void FeStep_Foot(const char *yes, const char *no)
+{
+    /* (On a 4:3 tablet on its side, clear of the steps, at the left.) */
+    const float cx = gFeUi.land ? fmaxf(gFeUi.w / 2, 530 + FeUi_AnswerW() + 16) : gFeUi.w / 2;
+
+    FeUi_AnswersFloat(yes, no, cx, gFeUi.h - 32 - gFeUi.foot, 1);
 }
 
 const char *FeStep_Megabytes(char out[24], uint64_t bytes)

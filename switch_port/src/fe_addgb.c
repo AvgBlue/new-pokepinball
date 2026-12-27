@@ -244,9 +244,8 @@ static void Line(const FeStepCard *c, float y, const char *name, const char *how
 static void Draw(void)
 {
     const bool rom = NxGameBoy_Have(), whole = Whole();
-    /* (On its side there is no room on the card for both answers.) */
-    const bool onCard = FeUi_ByTouch() && !gFeUi.land;
-    FeStepCard c = FeStep_Card(FeText(TX_GAMEBOY_BADGE), 0, "", 780, onCard ? 1110 : 1000, onCard ? 40 : 0);
+    const bool onCard = FeUi_ByTouch(); /* (both answers) */
+    FeStepCard c = FeStep_Card(FeText(TX_GAMEBOY_BADGE), 0, "", 780, onCard ? 1150 : 1000, onCard ? 40 : 0);
     float y = FeStep_Head(&c, whole ? FE_HEAD_DONE : FE_HEAD_GAME, 0, 0), step = gFeUi.land ? 98 : 116;
     char word[96];
 

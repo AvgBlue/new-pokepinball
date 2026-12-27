@@ -250,9 +250,10 @@ void FeUi_TapButtons(const int *buttons, const char *const *words, int count, fl
 void FeUi_TapButtonsAt(const int *buttons, const char *const *words, int count, float alpha, float k, float y,
                        bool right);
 
-/* The finger's answers to a question, the same everywhere: yes above (A;
- * blue, or red if it loses something for good), no under it (B; white), as
- * wide and as high as each other. A white one that large only ever means no:
+/* The finger's answers to a question, the same everywhere. Upright, one above
+ * the other: yes (A; blue, or red if it loses something for good), no under
+ * it (B; white). With the screen on its side, side by side: no at the left,
+ * yes at the right. As wide and as high as each other. A white one that large only ever means no:
  * what just changes the view is a small button by it. */
 typedef enum
 {
@@ -263,16 +264,14 @@ typedef enum
 
 /* One of them, centred there; its key (FE_BTN_*) as FE_HIT_BUTTON. */
 void FeUi_Answer(FeAnswer look, int button, const char *word, float cx, float cy, float w, float alpha);
-/* How wide and high one is, and count of them one above the other. */
+/* How wide and high one is, and count of them together. */
 float FeUi_AnswerW(void);
 float FeUi_AnswerH(void);
 float FeUi_AnswersH(int count);
-/* Both (or the one that is not NULL), from top down. */
+/* Both (or the one that is not NULL, in the middle), from top down. */
 void FeUi_Answers(const char *yes, const char *no, bool loses, float cx, float top, float w, float alpha);
-/* Both by the thumb: centred along the bottom, or, with the screen on its
- * side, at the right, where side is free beside what is in the middle.
- * bottom: where they end. Alone, each stays where it is with the other. */
-void FeUi_AnswersFloat(const char *yes, const char *no, float side, float bottom, float alpha);
+/* Both by the thumbs, round cx and down to bottom. */
+void FeUi_AnswersFloat(const char *yes, const char *no, float cx, float bottom, float alpha);
 
 /* Where in the first run this is: its four parts as numbers, the one now
  * (from 1) with its name; at the left, or centred in portrait. */
