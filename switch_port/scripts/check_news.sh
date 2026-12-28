@@ -101,8 +101,8 @@ READ='900 DOWN\n904 -\n920 DOWN\n924 -\n940 DOWN\n944 -\n960 A\n964 -\n1100 UP\n
 start options "${OLD}version_played $THIS\n" "$READ" PINBALL_EXIT_FRAME=1310 dump=1240,1300
 # Lists that scroll: half way, to the end (and on, against it), and back.
 THROUGH='940 DOWN\n980 -\n1020 DOWN\n1210 -\n1260 UP\n1470 -\n'
-# (This version's own is not much higher than its room: one press is half way.)
-SHORTER='940 DOWN\n944 -\n1020 DOWN\n1210 -\n1260 UP\n1470 -\n'
+# (This version's own, with all those before it, which are more each time: one press, and long ones.)
+SHORTER='940 DOWN\n944 -\n1020 DOWN\n1510 -\n1560 UP\n2070 -\n'
 LONG="PINBALL_SIZE=640x360 dump=930,960,1000,1050"
 several() { PROGRAM=-news-several start "$@" $LONG; }
 several press "$OLD" '940 DOWN\n944 -\n1010 UP\n1014 -\n'
@@ -117,7 +117,7 @@ n=0
 for code in $(sed -n 's/^\([a-z][a-zA-Z-]*\) .*/\1/p' "$PORT/texts/languages.txt"); do
     start "$code-land" "language $n\nremastered 1\n" '' PINBALL_SIZE=1280x720 PINBALL_EXIT_FRAME=940
     start "$code-port" "language $n\nremastered 1\n" '' PINBALL_SIZE=720x1280 PINBALL_EXIT_FRAME=940
-    start "$code-end" "language $n\nremastered 1\n" "$SHORTER" PINBALL_SIZE=1280x720 PINBALL_EXIT_FRAME=1510 dump=930,1010,1250,1500
+    start "$code-end" "language $n\nremastered 1\n" "$SHORTER" PINBALL_SIZE=1280x720 PINBALL_EXIT_FRAME=2110 dump=930,1010,1550,2100
     case $code in de | fr | pt-BR | ja)
         for size in 1280x720 1024x768 720x1280 720x1600; do
             for kind in long several; do
@@ -164,7 +164,7 @@ check "   A closes it half way, still moving" half-way "$SEEN && $CLOSED"
 check "   and so does a tap on its button" half-way-tap "$MOVED news_01000.bmp && $CLOSED"
 for f in "$WORK"/*-end; do
     f="$(basename "$f")"
-    check "this version's own list to its end: $f" "$f" 'python3 "$PORT/scripts/news_frames.py" . 930 1010 1250 1500'
+    check "this version's own list to its end: $f" "$f" 'python3 "$PORT/scripts/news_frames.py" . 930 1010 1550 2100'
 done
 for f in "$WORK"/scroll-*; do
     f="$(basename "$f")"

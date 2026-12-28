@@ -53,6 +53,7 @@
 #include "nx_rom.h"
 #include "nx_settings.h"
 #include "nx_table.h"
+#include "nx_shop_bridge.h"
 
 unsigned char SRAM_[NX_SRAM_SIZE] __attribute__((aligned(4)));
 
@@ -117,24 +118,31 @@ static float sDebugLook; // the "lookup" and "lookdown" debug actions: the stick
 // The title menu's options screen is the frontend's (fe_options.h): src/
 // options.c runs on underneath without the keys, and sees B once the screen
 // closes, to leave as it does.
+#define CHOICE_WAIT_MOST 180 // frames; the cards take 66
+
 /* A card chosen by touch (fe_board.c): the cursor walks there, a press each
  * time the game takes one (its slide between items done). */
 static u16 ShopKeys(u16 keys)
 {
     static bool8 sStep;
     struct PinballGame *g = gCurrentPinballGame;
+    bool8 evolution = IsEvolutionChoice(g);
     int goal = FeBoard_CursorGoal(), cursor, count, d;
     static u16 sEarly; // pressed before the cards could be seen: not until let go
+    static u32 sLast, sOpen; // the last frame here, and how many in a row
 
-    if (!FeBoard_ChoiceSeen())
+    sOpen = NxPlatform_FrameCount() == sLast + 1 ? sOpen + 1 : 0;
+    sLast = NxPlatform_FrameCount();
+    // (Whatever the cards do, after a while the keys are the player's: the game waits for them.)
+    if (!FeBoard_ChoiceSeen() && sOpen < CHOICE_WAIT_MOST)
         sEarly = keys & (A_BUTTON | B_BUTTON | DPAD_ANY);
     sEarly &= keys;
     keys &= ~sEarly;
     if (goal < 0)
         return keys;
-    cursor = g->evolutionShopActive ? g->evolvingPartyIndex : g->shopItemCursor;
-    count = g->evolutionShopActive ? g->evolvablePartySize : 8;
-    if (count <= 1 || cursor == goal || g->prizeSelected || g->catchModeEventTimer != 0)
+    cursor = evolution ? g->evolvingPartyIndex : g->shopItemCursor;
+    count = evolution ? g->evolvablePartySize : 8;
+    if (count <= 1 || cursor == goal || IsShopDone(g))
         return keys;
     if (g->shopAnimSlideTimer > 0 || gMain.shopPanelSlideOffset <= 19)
     {
@@ -593,6 +601,8 @@ static void PlayTestSongs(void)
  *   kickleft kickright            fire the charged outlane saver
  *   checkkick                     log the active saver and discharge frame
  *   minun plusle wallready   Sapphire: hit a target or reset the gate
+ *   prizeN                 the slot, while it turns, stops at that prize (prize_definitions.h)
+ *   slotlog                its state (the log)
  *   evoready evoover       unlock an evolution or lose it (the shop's sign turns)
  *   shroomish seedot       Sapphire: hit the three bumpers or drop one Seedot
  *   seedotleave wailmer    Sapphire: expire a Seedot or swallow the ball without a mode banner
@@ -1257,6 +1267,19 @@ static void RunDebugAction(const char *name, size_t length)
         game->oneUpAnimTimer = 90;
     else if (length > 7 && length < 10 && memcmp(name, "gbprize", 7) == 0 && ON_GB_BOARD)
         game->prizeId = atoi(name + 7), game->outcomeFrameCounter = 100, game->prizeSelected = TRUE;
+    else if (length > 5 && length < 8 && memcmp(name, "prize", 5) == 0 && name[5] >= '0' && name[5] <= '9'
+             && game->boardState == MAIN_BOARD_STATE_BONUS_HOLE_ACTIVE
+             && game->boardSubState == BONUS_HOLE_SUBSTATE_RUN_ROULETTE) // the slot stops at that prize, as RunRouletteWheel does
+    {
+        for (unsigned i = 0; i < ARRAY_COUNT(game->rouletteSlotValues); i++)
+            game->rouletteSlotValues[i] = atoi(name + 5);
+        game->modeOutcomeValues[0] = game->modeOutcomeValues[1] = atoi(name + 5);
+        game->rouletteStopRequested = TRUE;
+    }
+    else if (IS("slotlog")) // the slot and what it gave (the log)
+        NxLog_Write(NX_LOG_INFO, "slot: frame %u state %d.%d next %d prize %d outcome %d entry %d evo %d of %d keys %x screen %d", (unsigned)NxPlatform_FrameCount(),
+                       game->boardState, game->boardSubState, game->nextBoardState, game->prizeId, game->outcomeFrameCounter, game->shopEntryTimer,
+                       game->evolutionShopActive, game->evolvablePartySize, gMain.newKeys, game->portraitDisplayState);
     else if (IS("gbwild") && ON_GB_BOARD)
         GbRed_LogWild();
     else if (IS("lowtime")) // the mode's countdown about to run low

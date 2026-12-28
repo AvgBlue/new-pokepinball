@@ -143,8 +143,9 @@ when you want.
   `new-pokepinball-import-previous.nro` until then.
 - **Android**: the game downloads the new version and Android asks before installing it. The first
   time it also asks you to let the game install apps. Installing closes the game: open it again.
-- **macOS and iOS**: the game does not look for new versions. Download the new one from the releases
-  page and install it over the old one, as the first time.
+- **macOS and iOS**: the game says that there is a new version and opens the releases page. Download it
+  and install it over the old one, as the first time; on iOS, without deleting the app, or its saves go
+  with it. Version 2.0.2 does not look for new ones: go to the releases page yourself, once.
 - **Where it cannot** (a folder that cannot be written, an AppImage unpacked by hand, a build of
   your own), it only says that there is a new version: download it and put it over the old one.
 

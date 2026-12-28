@@ -137,4 +137,4 @@ Full screen: the option in the game, the window's green button or Ctrl+Cmd+F.
 - Apple Silicon only, not Intel Macs.
 - OpenGL 4.1, the newest that Apple has (and deprecated by Apple).
 - The official disk image is made on a Mac, apart from the others: `release.sh` only takes it (`APPLE=DIR`).
-- It does not update itself nor look for new versions: build or get the new disk image.
+- It does not update itself: it says that there is a new version and opens the releases page.

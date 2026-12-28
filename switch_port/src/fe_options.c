@@ -157,6 +157,11 @@ static void SoundNumber(char *out, int size, int n) { snprintf(out, (size_t)size
     {OPT_SLIDER, text, help, &gNxSettings.field, NULL, lo, hi, st, format, SPECIAL_NONE, 0, TAG_NONE, flags}
 #define BIND(text, i) {OPT_BIND, text, TX_OPT_BIND_HELP_FILLED, NULL, NULL, 0, 0, 0, NULL, SPECIAL_BIND, i, TAG_GBA, ONLY_PAD}
 
+#if defined(NX_IOS) || defined(NX_MACOS) /* (it only says that there is one: nx_update.c) */
+#define UPDATE_ROW_HELP TX_UPDATE_ROW_HELP_PAGE
+#else
+#define UPDATE_ROW_HELP TX_UPDATE_ROW_HELP
+#endif
 static const Opt kGame[] = {
     /* (A stepper when their names do not fit side by side.) */
     {FE_LANGUAGE_COUNT > 3 ? OPT_STEP : OPT_SEG, TX_OPT_LANGUAGE, TX_OPT_LANGUAGE_HELP, &gNxSettings.language, NULL, 0, 0, 0,
@@ -166,10 +171,10 @@ static const Opt kGame[] = {
     {OPT_TOGGLE, TX_OPT_HINTS, TX_OPT_HINTS_HELP, &gNxSettings.hints, kOffOn, 0, 0, 0, NULL, SPECIAL_NONE, 0, TAG_NEW,
      ONLY_PAD},
     TOGGLE(TX_OPT_MOTION, TX_OPT_MOTION_HELP, reduceMotion, TAG_NEW),
-#if defined(ROM_IMPORT) && !defined(NX_MACOS) /* (the releases have nothing for it) */
+#ifdef ROM_IMPORT
     TOGGLE(TX_UPDATE_AUTO, TX_UPDATE_AUTO_HELP, updates, TAG_NONE),
     /* The updates' screen (fe_update.c), over this one. */
-    {OPT_UPDATE, TX_UPDATE_ROW, TX_UPDATE_ROW_HELP, NULL, NULL, 0, 0, 0, NULL, SPECIAL_NONE, 0, TAG_NONE, ONLY_SCREEN},
+    {OPT_UPDATE, TX_UPDATE_ROW, UPDATE_ROW_HELP, NULL, NULL, 0, 0, 0, NULL, SPECIAL_NONE, 0, TAG_NONE, ONLY_SCREEN},
 #endif
     /* The Game Boy tables, to add them (fe_addgb.c). */
     {OPT_UPDATE, TX_GAMEBOY_ROW, TX_GAMEBOY_ROW_HELP, NULL, NULL, 0, 0, 0, NULL, SPECIAL_NONE, GAMEBOY, TAG_NONE, ONLY_SCREEN},

@@ -1,0 +1,36 @@
+# 2.0.3: since 2.0.2. (1.0.0.txt says how this file is written.)
+
+[en]
+Sapphire: when the slot gives an evolution you can choose it again. In 2.0.2 the game got stuck there.
+Red and Blue: the evolution choice opens on the machine's own screen too.
+macOS and iOS: the game tells you when there is a new version. You download and install it yourself.
+
+[es]
+Zafiro: si la tragaperras da una evolución, ya se puede volver a elegir. En la 2.0.2 la partida se quedaba parada.
+Red y Blue: la elección de evolución sale también en la pantalla de la máquina.
+macOS e iOS: el juego avisa cuando hay una versión nueva. La descargas e instalas tú.
+
+[fr]
+Saphir : l'évolution donnée par la machine à sous peut de nouveau être choisie. La 2.0.2 y restait bloquée.
+Red et Blue : le choix de l'évolution s'ouvre aussi sur l'écran de la machine.
+macOS et iOS : le jeu signale une nouvelle version. Vous la téléchargez et l'installez vous-même.
+
+[de]
+Saphir: Gibt der Automat eine Entwicklung, lässt sie sich wieder wählen. In 2.0.2 blieb das Spiel dort hängen.
+Red und Blue: Auch hier erscheint die Entwicklungswahl auf dem Bildschirm des Automaten.
+macOS und iOS: Das Spiel meldet eine neue Version. Du lädst und installierst sie selbst.
+
+[it]
+Zaffiro: se la slot dà un'evoluzione, si può di nuovo scegliere. Nella 2.0.2 la partita si bloccava lì.
+Red e Blue: anche qui la scelta dell'evoluzione si apre sullo schermo della macchina.
+macOS e iOS: il gioco avvisa quando c'è una nuova versione. La scarichi e la installi tu.
+
+[pt-BR]
+Sapphire: quando o caça-níquel dá uma evolução, dá para escolher de novo. Na 2.0.2 o jogo travava ali.
+Red e Blue: a escolha de evolução também abre na tela da máquina.
+macOS e iOS: o jogo avisa quando há uma nova versão. Você mesmo a baixa e instala.
+
+[ja]
+サファイア：スロットで進化が出ると先に進めなくなる2.0.2の不具合を直しました。
+レッドとブルー：どの進化をえらぶかも、マシンの画面に出るようになりました。
+macOSとiOS：新しいバージョンが出るとお知らせします。インストールは自分で行います。

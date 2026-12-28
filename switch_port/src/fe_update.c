@@ -67,6 +67,15 @@ static bool Close(void)
     return false;
 }
 
+/* How the version of the page is put in this one's place. */
+#if defined(NX_IOS)
+#define PAGE_WHY TX_UPDATE_PAGE_WHY_IOS
+#elif defined(NX_MACOS)
+#define PAGE_WHY TX_UPDATE_PAGE_WHY_MACOS
+#else
+#define PAGE_WHY TX_UPDATE_PAGE_WHY
+#endif
+
 /* A's word when it has the size in it, which is no TX_* alone. */
 #define GET (1 << 20)
 
@@ -222,7 +231,7 @@ static void Draw(void)
     {
         FeTextf(TX_UPDATE_FOUND, title, sizeof(title), s.version);
         if (page)
-            snprintf(text, sizeof(text), "%s", FeText(TX_UPDATE_PAGE_WHY));
+            snprintf(text, sizeof(text), "%s", FeText(PAGE_WHY));
         else
             FeTextf(TX_UPDATE_FOUND_WHY, text, sizeof(text), NX_GAME_VERSION);
     }

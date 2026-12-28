@@ -28,7 +28,8 @@ In `switch_port/`:
 
 ## What it does not have
 
-- **Updates.** The game does not look for new versions here: there is no package to name in `update.txt`.
+- **Updates that install themselves.** The game says that there is a new version and opens the releases page
+  (`nx_update.c`); whoever has it installs the new IPA over the old one.
 - **A signed package.** The project is signed with the account of whoever builds it, and the IPA below with that of
   whoever installs it. With a free Apple account the app stops opening after 7 days, until it is installed again.
 

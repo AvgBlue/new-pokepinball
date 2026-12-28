@@ -5,18 +5,17 @@
 
 static bool8 ShopTakesKeys(const struct PinballGame *g)
 {
-    return g->portraitDisplayState == PORTRAIT_DISPLAY_MODE_SHOP && gMain.shopPanelActive && !g->prizeSelected
-           && g->catchModeEventTimer == 0;
+    return g->portraitDisplayState == PORTRAIT_DISPLAY_MODE_SHOP && gMain.shopPanelActive && !IsShopDone(g);
 }
 
 static bool8 OnShop(const struct PinballGame *g)
 {
-    return ShopTakesKeys(g) && !g->evolutionShopActive;
+    return ShopTakesKeys(g) && !IsEvolutionChoice(g);
 }
 
 static bool8 OnEvolution(const struct PinballGame *g)
 {
-    return ShopTakesKeys(g) && g->evolutionShopActive;
+    return ShopTakesKeys(g) && IsEvolutionChoice(g);
 }
 
 static bool8 OnEvolutionOfMany(const struct PinballGame *g)

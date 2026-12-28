@@ -3,6 +3,28 @@
 All notable changes for players and for people building the project. Contributors are credited
 on the change they made.
 
+## 2.0.3 — December 2026
+
+### Added
+
+- macOS and iOS: the game looks for a newer version at each start, as on the other systems, and says so
+  on the title menu. It does not replace itself there: it opens the releases page, and you download the new
+  one and install it over the one you have. **Options > Game** turns it off. 2.0.2 cannot say it: get this
+  version by hand.
+
+### Changed
+
+- Red and Blue: the evolution choice opens on the cabinet's own screen, as on Ruby and Sapphire since
+  2.0.2. It opened over the table.
+
+### Fixed
+
+- Sapphire: when the slot gave the evolution mode, the choice of who evolves never appeared nor took a
+  button, and the game could not go on (since 2.0.2). Reported by a player.
+- With a finger, who evolves is the card you chose, on every table. When the slot gave the evolution, or had
+  been used before in that game, the card touched was not taken: the first one evolved. In classic mode the
+  buttons of the slot's evolution show too.
+
 ## 2.0.2 — December 2026
 
 ### Added

@@ -198,8 +198,8 @@ The rest, and other keyboards and consoles: [docs/INSTALL.md](docs/INSTALL.md#co
 The game asks the releases page at each start whether there is a newer version, and says so on the
 title menu. If you agree, it downloads it, checks its signature and installs it; on Android the system
 asks you first. Your saves are kept. It can be turned off in **Options > Game**, and what each version
-changed is in [CHANGELOG.md](CHANGELOG.md). On macOS and iOS it does not look for new versions:
-they are on the releases page.
+changed is in [CHANGELOG.md](CHANGELOG.md). On macOS and iOS it says that there is a new version and
+opens the releases page: you download it and install it yourself.
 
 ## Building
 

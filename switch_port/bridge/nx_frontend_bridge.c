@@ -50,6 +50,7 @@
 #include "constants/board/dusclops_states.h"
 #include "constants/board/kecleon_states.h"
 #include "constants/board/spheal_states.h"
+#include "nx_shop_bridge.h"
 
 extern const s16 gTitleRevealJingle[][10][2];
 
@@ -1072,7 +1073,7 @@ bool NxFrontend_BoardState(FeBoardState *out)
         out->screen = FE_BOARD_SAVED;
         out->timer = gMain.animationTimer;
     }
-    else if (g->portraitDisplayState == PORTRAIT_DISPLAY_MODE_SHOP && !g->evolutionShopActive)
+    else if (g->portraitDisplayState == PORTRAIT_DISPLAY_MODE_SHOP && !IsEvolutionChoice(g))
     {
         out->screen = FE_BOARD_SHOP;
         out->timer = g->shopEntryTimer;
@@ -1090,7 +1091,7 @@ bool NxFrontend_BoardState(FeBoardState *out)
         out->shop.closing = g->catchModeEventTimer != 0;
         out->shop.ready = gMain.shopPanelSlideOffset > 19;
     }
-    else if (g->portraitDisplayState == PORTRAIT_DISPLAY_MODE_SHOP && g->evolutionShopActive)
+    else if (g->portraitDisplayState == PORTRAIT_DISPLAY_MODE_SHOP)
     {
         out->screen = FE_BOARD_EVO;
         out->evo.cursor = g->evolvingPartyIndex;

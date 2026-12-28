@@ -19,6 +19,10 @@
  * product.mk's GAME_UPDATE_KEY. A build without a key ("none") only opens the
  * release's page. No release, no network or an answer that is not this to
  * the letter: only the log says it, unless the player asked.
+ *
+ * On macOS and iOS an app does not replace itself: it says that there is a
+ * newer version and opens the page, and the player installs it. update.txt
+ * has no line for them.
  */
 #ifndef NX_UPDATE_H
 #define NX_UPDATE_H

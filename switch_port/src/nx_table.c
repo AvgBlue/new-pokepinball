@@ -7309,10 +7309,10 @@ void NxTable_SetBackglassScreen(NxGfxTexture *picture)
     sScreenWanted = picture;
 }
 
-/* (Not yet on the Game Boy's tables: theirs goes on showing the board's.) */
+/* (Not on the Game Boy bonus boards, which ask nothing: theirs goes on showing the board's.) */
 bool NxTable_HasBackglass(void)
 {
-    return gNxSettings.cabinetScreen && !GbTable() && !GbBonusTable() && sReady && sBackglassFound && sTableModel != NULL && HasMachine();
+    return gNxSettings.cabinetScreen && !GbBonusTable() && sReady && sBackglassFound && sTableModel != NULL && HasMachine();
 }
 
 void NxTable_FocusBackglass(bool on)

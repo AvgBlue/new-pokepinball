@@ -17,7 +17,9 @@
 #endif
 
 #if defined(NX_IOS)
-#define PACKAGE "ios" /* (none is published) */
+#define PACKAGE "ios" /* (this and the next are not in update.txt: its version is enough, see LookWork) */
+#elif defined(NX_MACOS)
+#define PACKAGE "macos"
 #elif defined(NX_PHONE)
 #define PACKAGE "android"
 #elif defined(__SWITCH__)
@@ -243,6 +245,7 @@ static int LookWork(void *unused)
         return 0;
     }
     U.how = NX_UPDATE_BY_HAND;
+#if !defined(NX_IOS) && !defined(NX_MACOS) /* (an app does not replace itself there: it only says so) */
     if (HasKey() && U.release.size > 0)
     {
 #ifdef NX_PHONE
@@ -252,6 +255,7 @@ static int LookWork(void *unused)
             U.how = NX_UPDATE_BY_ITSELF;
 #endif
     }
+#endif
     if (U.how == NX_UPDATE_BY_HAND)
         NxLog_Write(NX_LOG_INFO, "update: this copy cannot replace itself");
     Set(NX_UPDATE_FOUND);
@@ -341,19 +345,11 @@ void NxUpdate_Start(int argc, char **argv)
     U.isNew = found == NX_INSTALL_NEW;
     U.wentBack = found == NX_INSTALL_FAILED;
     DropPackages(0);
-#ifdef NX_MACOS
-    Set(NX_UPDATE_NONE); /* (nothing to look for: see NxUpdate_Look) */
-#endif
 }
 
 void NxUpdate_Frame(bool game, bool mayLook)
 {
     U.shown++;
-#ifdef NX_IOS
-    /* This copy is built by its player: a release has nothing for it. */
-    (void)game, (void)mayLook;
-    return;
-#endif
     /* (Windows keeps the old program's file while it still ends.) */
     if (U.isNew && U.shown % RUNS_FRAME == 0)
         U.isNew = !NxInstall_Confirm() && U.shown < RUNS_FRAME * 200;
@@ -364,9 +360,6 @@ void NxUpdate_Frame(bool game, bool mayLook)
 
 void NxUpdate_Look(void)
 {
-#ifdef NX_MACOS
-    return; /* (the releases have no macOS package: the network is not asked) */
-#endif
     NxUpdateState state = State();
 
     if (state <= NX_UPDATE_UNKNOWN && state != NX_UPDATE_LOOKING)
