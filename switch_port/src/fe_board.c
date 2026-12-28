@@ -2246,6 +2246,14 @@ static void Travel(float t, const FeBoardState *st, bool gone)
         char buf[160], *big;
 
         Dim(a * .85f);
+        if (FeUi_ByTouch())
+        {
+            /* (On a dialog's panel, as the other questions: it is read over any table.) */
+            float top = ty - 140, bottom = ty + 220 - FeUi_AnswerH() / 2 + FeUi_AnswersH(2) + 46, w = land ? 980 : 900;
+
+            FeUi_Panel(FeUi_T(tx, (top + bottom) / 2), w, bottom - top, a);
+            room = w - 80;
+        }
         FeUi_Badge(FeText(TX_TRAVEL_TITLE), W / 2, TopY() + 20, a * FeUi_Tw(t, .05f, .25f));
         /* A small line, and a big one under it, then where from. */
         FeTextf(TX_TRAVEL_QUESTION, buf, sizeof(buf), AreaName(st->travel.to));

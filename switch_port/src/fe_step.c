@@ -1,5 +1,6 @@
 /* The card of the first run's screens: see fe_step.h. */
 #include "fe_step.h"
+#include "fe_text.h"
 #include "nx_platform.h"
 
 void FeStep_Frame(NxGfxTexture *out, int width, int height, unsigned frame, void (*draw)(void))
@@ -118,8 +119,10 @@ void FeStep_Bar(const FeStepCard *c, float y, float part, const char *left, bool
     FeUi_Text(percent, FE_ID, c->cx + bw / 2 - 4, y + 88, 34, FE_FONT_BLACK, FE_NAVY, 1, 1);
 }
 
-static void Button(int button, const char *word, float cx, float cy, float h, float size, float room)
+static void Button(int button, const char *said, float cx, float cy, float h, float size, float room)
 {
+    char capitals[128];
+    const char *word = FeText_Capitals(capitals, sizeof(capitals), said);
     const bool main = button == FE_BTN_A;
     const float side = h * .54f, g = h / 2, glyph = FeUi_GlyphWidth(button, g), gap = glyph > 0 ? h * .2f : 0;
     float text = FeUi_TextWidth(word, size, FE_FONT_BLACK), w, x;

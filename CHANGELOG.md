@@ -11,7 +11,8 @@ on the change they made.
   yes is above and no right under it; with the screen on its side they are side by side, no at the left and
   yes at the right. Yes is blue, or red if something is lost for good (deleting, quitting without saving).
   They were in either order and of many sizes. The evolution choice's Stage, which answers nothing, is a
-  small button on the card. With a controller or a keyboard nothing changes. By @AvgBlue.
+  small button on the card. Their words are no longer in capitals on some screens, and the travel's question
+  is on a panel, to be read over the table. With a controller or a keyboard nothing changes. By @AvgBlue.
 
 ### Fixed
 
