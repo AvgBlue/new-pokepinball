@@ -1487,15 +1487,18 @@ static void DrawPadBright(float unit)
     PadKey(p.ex / unit, p.ey / unit, pw, ph, KEY_SELECT, FeUi_A(FE_NAVY, .85f), "SELECT", ph * .42f);
 }
 
-/* The table's, and the pad. The guide's own marks take their place. */
+/* The table's, and the pad. The guide's own marks take their place. The
+ * table's fade as one picture (the option touchClear). */
 static void DrawBright(NxGfxTexture *out, int look)
 {
     float unit = MinSide() / 1080, w = sWidth / unit, h = sHeight / unit;
-    bool pause = ShowsPause(), pad = sPadFrames > 30;
+    bool pause = ShowsPause(), pad = sPadFrames > 30, clear = pause && gNxSettings.touchClear > 0;
 
     if (!pause && !pad)
         return;
     FeDraw_BeginOver(out, sWidth, sHeight, w, h);
+    if (clear) /* (a finger's ring goes where the finger does) */
+        FeDraw_BeginGroupIn(0, look == NX_TOUCH_LIT ? 0 : NxTouch_FlipperTop(w, h) - NUDGE_HEIGHT, w, h);
     if (pause && !FeGuide_Shows())
     {
         DrawFlippers(look, w, h);
@@ -1506,6 +1509,8 @@ static void DrawBright(NxGfxTexture *out, int look)
     }
     if (pause)
         DrawPause(unit);
+    if (clear)
+        FeDraw_EndGroup(1 - gNxSettings.touchClear / 100.0f);
     if (pad)
         DrawPadBright(unit);
 }

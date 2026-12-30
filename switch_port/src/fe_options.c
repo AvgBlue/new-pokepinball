@@ -205,6 +205,7 @@ static const Opt kControls[] = {
 #endif
     TOGGLE(TX_OPT_TOUCH, TX_OPT_TOUCH_HELP, touch, TAG_NONE),
     CHOICE(OPT_STEP, TX_OPT_TOUCH_LOOK, TX_OPT_TOUCH_LOOK_HELP, touchLook, kTouchLook, TAG_NEW),
+    SLIDER(TX_OPT_TOUCH_CLEAR, TX_OPT_TOUCH_CLEAR_HELP, touchClear, 0, NX_TOUCH_CLEAR_MAX, 10, Percent, TAG_NEW),
     CHOICE(OPT_SEG, TX_OPT_RUMBLE, TX_OPT_RUMBLE_HELP, rumble, kRumble, TAG_NEW),
 };
 
@@ -568,7 +569,8 @@ static void ResetLook(void)
     gNxSettings.resolution = keep.resolution;
     gNxSettings.screenWidth = keep.screenWidth, gNxSettings.screenHeight = keep.screenHeight;
     gNxSettings.fullscreen = keep.fullscreen, gNxSettings.orientation = keep.orientation;
-    gNxSettings.touch = keep.touch, gNxSettings.touchLook = keep.touchLook, gNxSettings.rumble = keep.rumble;
+    gNxSettings.touch = keep.touch, gNxSettings.touchLook = keep.touchLook;
+    gNxSettings.touchClear = keep.touchClear, gNxSettings.rumble = keep.rumble;
     gNxSettings.classic = keep.classic, gNxSettings.classicScale = keep.classicScale;
     gNxSettings.volume = keep.volume, gNxSettings.uiVolume = keep.uiVolume;
     gNxSettings.classicMusic = keep.classicMusic;
