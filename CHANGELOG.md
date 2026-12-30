@@ -3,6 +3,14 @@
 All notable changes for players and for people building the project. Contributors are credited
 on the change they made.
 
+## Unreleased
+
+### Added
+
+- **Options > Controls > Touch buttons**: the flippers', nudges' and pause buttons can show on the table,
+  outlined, solid, at the edges of the screen or lit where you touch. Faint, the first, is as before: only the
+  pause button showed, and hardly. The places to touch are the same with each.
+
 ## 2.0.3 — December 2026
 
 ### Added
