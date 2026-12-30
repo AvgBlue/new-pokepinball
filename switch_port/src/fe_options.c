@@ -128,9 +128,7 @@ static const Choice kBloom[] = {{TX_OPTIONS_OFF, NULL}, {TX_OPT_BLOOM_LOW, NULL}
 static const Choice kBlur[] = {{TX_OPTIONS_OFF, NULL}, {TX_OPT_BLUR_SOFT, NULL}, {TX_OPT_BLUR_STRONG, NULL}, END};
 #endif
 /* (NX_TOUCH_*, in its order) */
-static const Choice kTouchLook[] = {{TX_OPT_TOUCH_LOOK_FAINT, NULL}, {TX_OPT_TOUCH_LOOK_OUTLINED, NULL},
-                                    {TX_OPT_TOUCH_LOOK_SOLID, NULL}, {TX_OPT_TOUCH_LOOK_EDGES, NULL},
-                                    {TX_OPT_TOUCH_LOOK_LIT, NULL}, END};
+static const Choice kTouchLook[] = {{TX_OPT_TOUCH_LOOK_FAINT, NULL}, {TX_OPT_TOUCH_LOOK_OUTLINED, NULL}, END};
 static const Choice kGrade[] = {{TX_OPT_COLOUR_NEUTRAL, NULL}, {TX_OPT_COLOUR_VIVID, NULL}, {TX_OPT_COLOUR_WARM, NULL},
                                 {TX_OPT_COLOUR_COOL, NULL}, END};
 /* (nx_classic_look.h's, in its order) */
@@ -204,7 +202,7 @@ static const Opt kControls[] = {
      TAG_NONE, ONLY_PAD},
 #endif
     TOGGLE(TX_OPT_TOUCH, TX_OPT_TOUCH_HELP, touch, TAG_NONE),
-    CHOICE(OPT_STEP, TX_OPT_TOUCH_LOOK, TX_OPT_TOUCH_LOOK_HELP, touchLook, kTouchLook, TAG_NEW),
+    CHOICE(OPT_SEG, TX_OPT_TOUCH_LOOK, TX_OPT_TOUCH_LOOK_HELP, touchLook, kTouchLook, TAG_NEW),
     SLIDER(TX_OPT_TOUCH_CLEAR, TX_OPT_TOUCH_CLEAR_HELP, touchClear, 0, NX_TOUCH_CLEAR_MAX, 10, Percent, TAG_NEW),
     CHOICE(OPT_SEG, TX_OPT_RUMBLE, TX_OPT_RUMBLE_HELP, rumble, kRumble, TAG_NEW),
 };

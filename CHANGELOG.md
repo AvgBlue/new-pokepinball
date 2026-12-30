@@ -7,10 +7,9 @@ on the change they made.
 
 ### Added
 
-- **Options > Controls > Touch buttons**: the flippers', nudges' and pause buttons show on the table,
-  outlined from the start, or solid, at the edges of the screen or lit where you touch. Faint is as before: only
-  the pause button showed, and hardly. The places to touch are the same with each. **Button transparency**, below
-  it, sets how much of the table shows through them. By @AvgBlue.
+- **Options > Controls > Touch buttons**: Outlined shows the flippers', nudges' and pause buttons on the table.
+  Faint, from the start, is as before: only the pause button shows, and hardly. The places to touch are the same.
+  **Button transparency**, below it, sets how much of the table shows through the outlined ones. By @AvgBlue.
 
 ## 2.0.3 — December 2026
 

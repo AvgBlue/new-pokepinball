@@ -247,7 +247,7 @@ void NxSettings_Defaults(NxSettings *s)
     s->resolution = NX_RES_AUTO;
     s->touch = 0;
 #endif
-    s->touchLook = NX_TOUCH_OUTLINED;
+    s->touchLook = NX_TOUCH_FAINT;
     s->touchClear = 0;
     s->remastered = 1;
     s->pokemon3d = 1;

@@ -1307,7 +1307,7 @@ static void DrawZones(void)
         NxUi_Box(sWidth * (1 - NX_TOUCH_SIDE), top, sWidth * NX_TOUCH_SIDE, sHeight - top, MinSide() * 0.04f, kGlow);
 }
 
-/* ── The buttons that show (the option touchLook, but NX_TOUCH_FAINT) ───── */
+/* ── The buttons that show (the option touchLook, NX_TOUCH_OUTLINED) ───── */
 
 /* In design units, 1080 across the shorter side, as the first game's guide:
  * the nudges are its rectangles (fe_guide.c, Nudge), with the arrow alone. */
@@ -1324,8 +1324,6 @@ static void StepNudgeLights(void)
     if (OnBoard() && CountRole(ROLE_CENTRE, &f, NULL) == 1 && !f->moved && sFrame - f->startFrame < 30)
         sNudgeLit[SideAt(f->startX) + 1] = LIT_FRAMES;
 }
-
-static const FeCol kSideCol[2] = {{0.89f, 0.13f, 0.20f, 1}, {0.13f, 0.38f, 0.93f, 1}};
 
 /* A box with a white line, dark outside it, to be seen on any table. */
 static void Framed(float x, float y, float w, float h, float r, FeCol face, float line)
@@ -1359,53 +1357,21 @@ static void DrawArrow(float x, float y, float dx, float dy, float s, FeCol c, Fe
     }
 }
 
-static void DrawFlippers(int look, float w, float h)
+static void DrawFlippers(float w, float h)
 {
-    float side = w * NX_TOUCH_SIDE, top = NxTouch_FlipperTop(w, h), zone = h - top;
+    float side = w * NX_TOUCH_SIDE, top = NxTouch_FlipperTop(w, h);
 
     for (int i = 0; i < 2; i++)
     {
         bool held = Held(i == 0 ? ROLE_FLIPPER_LEFT : ROLE_FLIPPER_RIGHT, 0, 0);
-        const char *name = i == 0 ? "L" : "R";
         float x = i == 0 ? 0 : w - side;
-        FeCol c = kSideCol[i];
 
-        switch (look)
-        {
-        case NX_TOUCH_OUTLINED:
-            Framed(x + 14, top + 14, side - 28, zone - 28, 48, held ? FeUi_A(FE_WHITE, .42f) : FeUi_A(FE_NAVY, .12f), 6);
-            FeUi_Title(name, FE_ID, x + side / 2, h - 110, 84, .5f, 1);
-            break;
-        case NX_TOUCH_SOLID:
-        {
-            float r = fminf(side, zone) * .40f, cx = i == 0 ? 36 + r : w - 36 - r, cy = h - 44 - r;
-
-            FramedDisc(cx, cy, r, held ? FeUi_Mix(c, FE_WHITE, .30f) : FeUi_A(c, .62f), 6);
-            FeUi_Title(name, FE_ID, cx, cy, r * .8f, .5f, 1);
-            break;
-        }
-        case NX_TOUCH_EDGES:
-        {
-            FeCol lit = FeUi_A(c, held ? .55f : .42f), out = FeUi_A(c, held ? .55f : 0);
-            float in = held ? side : 130, x0 = i == 0 ? 0 : w - in;
-
-            FeUi_Quad4(x0, top, x0 + in, top, x0 + in, h, x0, h, i == 0 ? lit : out, i == 0 ? out : lit,
-                       i == 0 ? out : lit, i == 0 ? lit : out);
-            FeUi_Rect(i == 0 ? 0 : w - 22, top, 22, zone, c);
-            FeUi_Rect(x, h - 22, side, 22, c);
-            FeUi_Rect(i == 0 ? 0 : w - side * .4f, top, side * .4f, 9, c);
-            FeUi_Flush(FE_ID, 1);
-            break;
-        }
-        default:
-            if (held)
-                Framed(x + 14, top + 14, side - 28, zone - 28, 48, FeUi_A(c, .50f), 6);
-            break;
-        }
+        Framed(x + 14, top + 14, side - 28, h - top - 28, 48, held ? FeUi_A(FE_WHITE, .42f) : FeUi_A(FE_NAVY, .12f), 6);
+        FeUi_Title(i == 0 ? "L" : "R", FE_ID, x + side / 2, h - 110, 84, .5f, 1);
     }
 }
 
-static void DrawNudges(int look, float w, float h)
+static void DrawNudges(float w, float h)
 {
     static const float kWay[3][2] = {{-1, 0}, {0, -1}, {1, 0}};
     float side = w * NX_TOUCH_SIDE, top = NxTouch_FlipperTop(w, h) - NUDGE_HEIGHT;
@@ -1413,37 +1379,10 @@ static void DrawNudges(int look, float w, float h)
     for (int i = 0; i < 3; i++)
     {
         float x = i == 0 ? 0 : i == 1 ? side : w - side, zone = i == 1 ? w - 2 * side : side;
-        float cx = x + zone / 2, cy = top + NUDGE_HEIGHT / 2.0f, dx = kWay[i][0], dy = kWay[i][1];
-        bool lit = sNudgeLit[i] > 0;
 
-        switch (look)
-        {
-        case NX_TOUCH_OUTLINED:
-            Framed(x + 14, top + 14, zone - 28, NUDGE_HEIGHT - 28, 48,
-                   lit ? FeUi_A(FE_WHITE, .42f) : FeUi_A(FE_NAVY, .06f), 5);
-            DrawArrow(cx, cy, dx, dy, 90, FE_WHITE, FeUi_A(FE_NAVY, 1));
-            break;
-        case NX_TOUCH_SOLID:
-            Framed(cx - 100, cy - 70, 200, 140, 40, FeUi_A(lit ? FE_HEX(0xfff3a0, 1) : FE_YELLOW, lit ? 1 : .50f), 5);
-            DrawArrow(cx, cy, dx, dy, 80, FE_NAVY, FeUi_A(FE_WHITE, 1));
-            break;
-        case NX_TOUCH_EDGES:
-            if (i != 1)
-                FeUi_Rect(i == 0 ? 0 : w - 22, top, 22, NUDGE_HEIGHT - 16, FE_YELLOW);
-            else
-                FeUi_Rect(cx - zone * .3f, h - 22, zone * .6f, 22, FE_YELLOW);
-            FeUi_Flush(FE_ID, 1);
-            if (lit)
-                Framed(x + 14, top + 14, zone - 28, NUDGE_HEIGHT - 28, 48, FeUi_A(FE_YELLOW, .5f), 5);
-            DrawArrow(cx, cy, dx, dy, 90, FE_YELLOW, FeUi_A(FE_NAVY, 1));
-            break;
-        default:
-            if (!lit)
-                break;
-            Framed(x + 14, top + 14, zone - 28, NUDGE_HEIGHT - 28, 48, FeUi_A(FE_YELLOW, .5f), 5);
-            DrawArrow(cx, cy, dx, dy, 90, FE_WHITE, FeUi_A(FE_NAVY, 1));
-            break;
-        }
+        Framed(x + 14, top + 14, zone - 28, NUDGE_HEIGHT - 28, 48,
+               sNudgeLit[i] > 0 ? FeUi_A(FE_WHITE, .42f) : FeUi_A(FE_NAVY, .06f), 5);
+        DrawArrow(x + zone / 2, top + NUDGE_HEIGHT / 2.0f, kWay[i][0], kWay[i][1], 90, FE_WHITE, FeUi_A(FE_NAVY, 1));
     }
 }
 
@@ -1489,7 +1428,7 @@ static void DrawPadBright(float unit)
 
 /* The table's, and the pad. The guide's own marks take their place. The
  * table's fade as one picture (the option touchClear). */
-static void DrawBright(NxGfxTexture *out, int look)
+static void DrawBright(NxGfxTexture *out)
 {
     float unit = MinSide() / 1080, w = sWidth / unit, h = sHeight / unit;
     bool pause = ShowsPause(), pad = sPadFrames > 30, clear = pause && gNxSettings.touchClear > 0;
@@ -1497,15 +1436,12 @@ static void DrawBright(NxGfxTexture *out, int look)
     if (!pause && !pad)
         return;
     FeDraw_BeginOver(out, sWidth, sHeight, w, h);
-    if (clear) /* (a finger's ring goes where the finger does) */
-        FeDraw_BeginGroupIn(0, look == NX_TOUCH_LIT ? 0 : NxTouch_FlipperTop(w, h) - NUDGE_HEIGHT, w, h);
+    if (clear)
+        FeDraw_BeginGroupIn(0, NxTouch_FlipperTop(w, h) - NUDGE_HEIGHT, w, h);
     if (pause && !FeGuide_Shows())
     {
-        DrawFlippers(look, w, h);
-        DrawNudges(look, w, h);
-        for (int i = 0; i < MAX_FINGERS && look == NX_TOUCH_LIT; i++)
-            if (sFingers[i].down && (sFingers[i].role == ROLE_FLIPPER_LEFT || sFingers[i].role == ROLE_FLIPPER_RIGHT))
-                FramedDisc(sFingers[i].x / unit, sFingers[i].y / unit, 120, FeUi_A(FE_WHITE, .25f), 6);
+        DrawFlippers(w, h);
+        DrawNudges(w, h);
     }
     if (pause)
         DrawPause(unit);
@@ -1532,7 +1468,7 @@ void NxTouch_Draw(NxGfxTexture *out, int width, int height)
         DrawButton(BUTTON_PAUSE);
     NxUi_Flush(width, height);
     if (look != NX_TOUCH_FAINT)
-        DrawBright(out, look);
+        DrawBright(out);
 }
 
 /* A raised button: its shadow, its rim and its face. */
