@@ -16,6 +16,9 @@ on the change they made.
     coins, a stopped timer, the bonus multiplier at 99 and a bonus stage after each catch. A game that had one
     on sets no high score, also when it is saved and gone on with. The Pokémon caught still count. On Red and
     Blue: the first three; not in their classic mode.
+- **Options > Controls > Touch buttons**: Outlined shows the flippers', nudges' and pause buttons on the table.
+  Faint, from the start, is as before: only the pause button shows, and hardly. The places to touch are the same.
+  **Button transparency**, below it, sets how much of the table shows through the outlined ones. By @AvgBlue.
 
 ## 2.0.3 — December 2026
 

@@ -209,6 +209,8 @@ static const Field kFields[] = {
     {"vignette", &gNxSettings.vignette, 0, 1},
     {"grade", &gNxSettings.grade, 0, NX_GRADE_COUNT - 1},
     {"touch", &gNxSettings.touch, 0, 1},
+    {"touch_look", &gNxSettings.touchLook, 0, NX_TOUCH_LOOK_COUNT - 1},
+    {"touch_clear", &gNxSettings.touchClear, 0, NX_TOUCH_CLEAR_MAX},
 #ifndef __SWITCH__ /* its layout is its own */
     {"swap_buttons", &gNxSettings.swapButtons, 0, 1},
 #endif
@@ -253,6 +255,8 @@ void NxSettings_Defaults(NxSettings *s)
     s->resolution = NX_RES_AUTO;
     s->touch = 0;
 #endif
+    s->touchLook = NX_TOUCH_FAINT;
+    s->touchClear = 0;
     s->remastered = 1;
     s->pokemon3d = 1;
     s->screenWidth = s->screenHeight = 0;
