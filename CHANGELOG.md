@@ -20,6 +20,19 @@ on the change they made.
   Faint, from the start, is as before: only the pause button shows, and hardly. The places to touch are the same.
   **Button transparency**, below it, sets how much of the table shows through the outlined ones. By @AvgBlue.
 
+### Changed
+
+- With a finger, every question is answered the same way, with two buttons as large as each other. Upright,
+  yes is above and no right under it; with the screen on its side they are side by side, no at the left and
+  yes at the right. Yes is blue, or red if something is lost for good (deleting, quitting without saving).
+  They were in either order and of many sizes. The evolution choice's Stage, which answers nothing, is a
+  small button on the card. Their words are no longer in capitals on some screens, and the travel's question
+  is on a panel, to be read over the table. With a controller or a keyboard nothing changes. By @AvgBlue.
+
+### Fixed
+
+- With a finger, Cancel works while the options wait for the button to set.
+
 ## 2.0.3 — December 2026
 
 ### Added
