@@ -33,6 +33,14 @@ on the change they made.
 
 - With a finger, Cancel works while the options wait for the button to set.
 
+### Changed
+
+- "Caught!" and the evolution look as in the original game, on the remastered table too: the Pokémon's
+  picture in a plain frame that stays in its place, a dark band across the table that comes in and leaves
+  with it, and large letters sliding in one by one. In the evolution the picture changes behind the white
+  flash, sparks run around what it became, and only then the band comes. The card with rounded corners,
+  the turning rays and the bursts of stars are gone. By @AvgBlue.
+
 ## 2.0.3 — December 2026
 
 ### Added
