@@ -11,6 +11,7 @@
 #include "fe_ereader.h"
 #include "fe_ereader_cards.h"
 #include "fe_ereader_model.h"
+#include "fe_menu.h"
 #include "fe_options.h"
 #include "fe_text.h"
 #include "fe_ui.h"
@@ -82,6 +83,24 @@ static struct
     FeErScene scene; /* as last drawn */
     FeErScene from;  /* the one the menu comes back from */
 } S;
+
+/* The pokeball wipe between the title menu and this, as between the game's own
+ * menus (fe_menu.c), with their fades' lengths. None with reduce motion. */
+#define WIPE_CLOSES 16
+#define WIPE_OPENS 32
+enum
+{
+    WIPE_NONE,
+    WIPE_OVER_TITLE, /* open, but the title menu still shows */
+    WIPE_ONTO_THIS,
+    WIPE_OVER_THIS,
+    WIPE_ONTO_TITLE, /* closed already */
+};
+static struct
+{
+    int part, frame; /* frame: of the part */
+    bool back;       /* B while it came in: it closes as soon as it is there */
+} sWipe;
 
 static struct
 {
@@ -906,6 +925,33 @@ static void Return(void)
     NxFrontend_MenuSound(2);
 }
 
+static void Wipe(int part)
+{
+    sWipe.part = part, sWipe.frame = 0;
+    if (part != WIPE_NONE)
+        NxSfx_Play(part == WIPE_OVER_TITLE || part == WIPE_OVER_THIS ? NX_SFX_WIPE_IN : NX_SFX_WIPE_OUT);
+}
+
+/* The wipe of this frame: how far it is, and whether it closes. */
+static bool WipeStep(float *k, bool *closing)
+{
+    if (sWipe.part == WIPE_NONE)
+        return false;
+    sWipe.frame++;
+    *closing = sWipe.part == WIPE_OVER_TITLE || sWipe.part == WIPE_OVER_THIS;
+    *k = FeUi_Clamp01(*closing ? sWipe.frame * 1.15f / WIPE_CLOSES : (float)sWipe.frame / WIPE_OPENS);
+    return true;
+}
+
+bool FeEreader_TitleWipe(float *k, bool *closing)
+{
+    if (sWipe.part != WIPE_OVER_TITLE && sWipe.part != WIPE_ONTO_TITLE)
+        return false;
+    if (sWipe.part == WIPE_ONTO_TITLE && sWipe.frame >= WIPE_OPENS)
+        Wipe(WIPE_NONE);
+    return WipeStep(k, closing);
+}
+
 void FeEreader_Open(void)
 {
     if (S.open)
@@ -913,7 +959,14 @@ void FeEreader_Open(void)
     memset(&S, 0, sizeof(S));
     memset(&sTouch, 0, sizeof(sTouch));
     S.open = true;
-    NxSfx_Play(NX_SFX_WIPE_OUT);
+    sWipe.back = false;
+    if (gNxSettings.reduceMotion)
+    {
+        Wipe(WIPE_NONE);
+        NxSfx_Play(NX_SFX_WIPE_OUT);
+    }
+    else
+        Wipe(WIPE_OVER_TITLE);
 }
 
 bool FeEreader_IsOpen(void)
@@ -921,11 +974,42 @@ bool FeEreader_IsOpen(void)
     return S.open;
 }
 
+bool FeEreader_Shows(void)
+{
+    return S.open && sWipe.part != WIPE_OVER_TITLE;
+}
+
 static void Close(void)
 {
+    NxFrontend_MenuSound(2);
+    if (!gNxSettings.reduceMotion)
+    {
+        Wipe(WIPE_OVER_THIS);
+        return;
+    }
     S.open = false;
     FeEreader_Shutdown();
-    NxFrontend_MenuSound(2);
+}
+
+/* The keys wait for the wipe, but for a B as it comes in. */
+static void UpdateWipe(uint16_t pressed)
+{
+    if (sWipe.part != WIPE_OVER_THIS && (pressed & KEY_B))
+        sWipe.back = true;
+    if (sWipe.part == WIPE_OVER_TITLE && sWipe.frame >= WIPE_CLOSES)
+        Wipe(WIPE_ONTO_THIS);
+    else if (sWipe.part == WIPE_ONTO_THIS && sWipe.frame >= WIPE_OPENS)
+    {
+        Wipe(WIPE_NONE);
+        if (sWipe.back)
+            Close();
+    }
+    else if (sWipe.part == WIPE_OVER_THIS && sWipe.frame >= WIPE_CLOSES)
+    {
+        S.open = false;
+        FeEreader_Shutdown();
+        Wipe(WIPE_ONTO_TITLE);
+    }
 }
 
 /* The card that is on goes off, whichever is chosen: the row goes to it, for
@@ -990,6 +1074,11 @@ bool FeEreader_Update(uint16_t pressed, uint16_t held)
 
     if (!S.open)
         return false;
+    if (sWipe.part != WIPE_NONE)
+    {
+        UpdateWipe(pressed);
+        return S.open;
+    }
     S.repeat = held & (KEY_LEFT | KEY_RIGHT) ? S.repeat + 1 : 0;
     if (S.repeat > 18 && S.repeat % 5 == 0)
         keys |= held & (KEY_LEFT | KEY_RIGHT);
@@ -1058,7 +1147,8 @@ void FeEreader_Draw(NxGfxTexture *out, int width, int height)
 {
     static const int buttons[] = {FE_BTN_B, FE_BTN_A};
     const char *words[] = {FeText(TX_HINT_BACK), FeText(TX_EREADER_PLAY)};
-    float unit = fminf((float)width, (float)height) / 1080.0f, t, clock, h, menu, leave = 0;
+    float unit = fminf((float)width, (float)height) / 1080.0f, t, clock, h, menu, leave = 0, wipe;
+    bool closing;
     FeErScene scene = {0};
     Layout l;
 
@@ -1144,6 +1234,8 @@ void FeEreader_Draw(NxGfxTexture *out, int width, int height)
         FeUi_Rect(0, l.top, gFeUi.w, l.all, FE_HEX(0xffffff, leave));
         FeUi_Flush(FE_ID, 1);
     }
+    if (WipeStep(&wipe, &closing))
+        FeMenu_DrawWipe(gFeUi.w, gFeUi.h, wipe, closing);
     FeDraw_End(out);
 }
 
@@ -1154,7 +1246,7 @@ void FeEreader_Touch(int phase, float px, float py)
     float x = px / S.unit;
     FeMenuHit hit;
 
-    if (!S.open || S.unit <= 0 || S.leave > 0 || S.turn > 0)
+    if (!S.open || S.unit <= 0 || S.leave > 0 || S.turn > 0 || sWipe.part != WIPE_NONE)
         return;
     if (phase == 0)
     {

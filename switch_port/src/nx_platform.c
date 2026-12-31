@@ -2354,7 +2354,7 @@ static void Present(const uint16_t *frame, bool dump)
             FeUpdate_Draw(sOut, sWidth, sHeight);
         else if (FeCollection_IsOpen())
             FeCollection_Draw(sOut, sWidth, sHeight);
-        else if (FeEreader_IsOpen())
+        else if (FeEreader_Shows())
             FeEreader_Draw(sOut, sWidth, sHeight);
         else if (FeIntro_Active())
         {

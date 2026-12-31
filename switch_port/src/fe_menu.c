@@ -24,6 +24,7 @@
 #include "fe_menu.h"
 #include "fe_options.h"
 #include "fe_dex.h"
+#include "fe_ereader.h"
 #include "fe_scores.h"
 #include "fe_ui.h"
 #include "nx_gameboy.h"
@@ -1600,6 +1601,12 @@ static void DrawWipe(float k, bool closing)
     WipeBall(MatTRS(sW / 2, sH / 2, rot, scale, scale), alpha);
 }
 
+void FeMenu_DrawWipe(float w, float h, float k, bool closing)
+{
+    sW = w, sH = h;
+    DrawWipe(k, closing);
+}
+
 /* ---------- state changes ---------- */
 
 /* The wipe's sounds (none with reduce motion: the wipe is a plain fade). */
@@ -1739,7 +1746,8 @@ void FeMenu_Draw(NxGfxTexture *out, int width, int height, const FeMenuState *st
 {
     static unsigned frames;
     float unit = fminf((float)width, (float)height) / 1080.0f;
-    float t;
+    float t, k;
+    bool closing, extras;
 
     while (!FeMenu_Preload(1000000)) /* what the frames before did not read */
         ;
@@ -1770,14 +1778,16 @@ void FeMenu_Draw(NxGfxTexture *out, int width, int height, const FeMenuState *st
         else if (st->screen == FE_MENU_OPTIONS)
             FeOptions_DrawScreen();
     }
+    extras = FeEreader_TitleWipe(&k, &closing); /* (over the title, not a screen of the game's) */
     /* Reduce motion: the game's own fade alone. */
     if (S.wipe && !gNxSettings.reduceMotion)
     {
-        bool closing = st->screen == S.wipeFrom;
-
+        closing = st->screen == S.wipeFrom;
         DrawWipe(closing ? Clamp01(st->white * 1.15f) : 1 - Clamp01(st->white), closing);
     }
     else if (st->white > 0)
         FeDraw_Fill(1, 1, 1, st->white);
+    else if (extras)
+        DrawWipe(k, closing);
     FeDraw_End(out);
 }

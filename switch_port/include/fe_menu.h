@@ -201,6 +201,9 @@ bool FeMenu_Preload(unsigned micros);
 
 /* One frame of the screen in state, into out (width x height). */
 void FeMenu_Draw(NxGfxTexture *out, int width, int height, const FeMenuState *state);
+/* The pokeball wipe, over the frame being drawn (its design size): k, 0 .. 1 as
+ * it closes over a screen, or opens on the next. */
+void FeMenu_DrawWipe(float w, float h, float k, bool closing);
 void FeMenu_Shutdown(void);
 
 #endif
